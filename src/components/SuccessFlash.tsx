@@ -6,7 +6,9 @@ export function SuccessFlash({ text, onDone, ms = 1200 }: { text: string; onDone
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
-    const t = setTimeout(() => done.current(), ms);
+    // "Long messages" in the accessibility menu keeps the confirmation up for 4s.
+    const long = document.documentElement.classList.contains("a11y-longmsg");
+    const t = setTimeout(() => done.current(), long ? Math.max(ms, 4000) : ms);
     return () => clearTimeout(t);
   }, [ms]);
   return (

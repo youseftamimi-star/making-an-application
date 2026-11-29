@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 /** International accessibility symbol (a figure with open arms in a circle). Decorative: the link carries the label. */
 export function AccessibilityIcon({ size = 24 }: { size?: number }) {
   return (
@@ -13,16 +11,3 @@ export function AccessibilityIcon({ size = 24 }: { size?: number }) {
   );
 }
 
-/** Round button with the symbol, linking to the accessibility statement. */
-export function AccessibilityButton({ className = "" }: { className?: string }) {
-  return (
-    <Link
-      href="/accessibility"
-      aria-label="נגישות – הצהרת נגישות"
-      title="נגישות"
-      className={`inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-blue-700 text-white hover:bg-blue-800 ${className}`}
-    >
-      <AccessibilityIcon />
-    </Link>
-  );
-}

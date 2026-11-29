@@ -28,6 +28,28 @@
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 
+/* Accessibility menu options (src/components/AccessibilityMenu.tsx toggles these classes on <html>) */
+html.a11y-contrast body,
+html.a11y-contrast body *:not(svg):not(svg *) {
+  background-color: #000 !important; color: #fff !important; border-color: #fff !important;
+  box-shadow: none !important; text-shadow: none !important;
+}
+html.a11y-contrast a, html.a11y-contrast a * { color: #ffeb3b !important; text-decoration: underline !important; }
+html.a11y-contrast button, html.a11y-contrast input { border: 2px solid #ffeb3b !important; }
+html.a11y-contrast button[aria-pressed="true"] { background-color: #ffeb3b !important; color: #000 !important; }
+html.a11y-contrast button[aria-pressed="true"] * { color: #000 !important; background-color: transparent !important; }
+html.a11y-readable body, html.a11y-readable body * { font-family: Arial, "Segoe UI", sans-serif !important; }
+html.a11y-spacing body * { line-height: 1.9 !important; letter-spacing: 0.04em !important; word-spacing: 0.12em !important; }
+html.a11y-cursor, html.a11y-cursor * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M4 2l15 11-6.5 1 4 7-3 1.5-4-7L4 20z' fill='%23000' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E") 4 2, auto !important;
+}
+html.a11y-links a, html.a11y-links button {
+  outline: 3px dashed #d97706 !important; outline-offset: 2px; text-decoration: underline !important;
+}
+html.a11y-noanim *, html.a11y-noanim *::before, html.a11y-noanim *::after {
+  animation: none !important; transition: none !important;
+}
+
 html, body { background: #f1f5f9; color: #0f172a; }
 button { cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: default; }

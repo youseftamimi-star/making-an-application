@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AccessibilityButton, AccessibilityIcon } from "@/components/AccessibilityIcon";
+import { AccessibilityIcon } from "@/components/AccessibilityIcon";
 import { useRouter } from "next/navigation";
 import { api, errorText } from "@/lib/client";
 import { Button, Card, ErrorText, Field } from "@/components/ui";
@@ -21,7 +21,6 @@ export default function LoginPage() {
 
   return (
     <main id="main" className="flex min-h-dvh flex-col items-center justify-center gap-4 p-4">
-      <AccessibilityButton className="fixed top-3 start-3" />
       <Card className="w-full max-w-sm">
         <h1 className="mb-1 text-2xl font-bold">פנקס</h1>
         <p className="mb-5 text-slate-500">כניסה לקופה</p>

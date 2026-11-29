@@ -64,7 +64,7 @@ export function PinPad({
       : "bg-slate-100 active:bg-slate-300 text-slate-900";
 
   return (
-    <div className="flex flex-col items-center gap-6 select-none">
+    <div className="flex flex-col items-center gap-6 select-none" data-no-speak>
       <div className={`flex gap-4 ${shake ? "animate-shake" : ""}`} dir="ltr" aria-hidden>
         {Array.from({ length }, (_, i) => (
           <span

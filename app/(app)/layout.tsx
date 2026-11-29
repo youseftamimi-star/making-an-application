@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Me } from "@/lib/client";
 import { MeContext } from "@/components/useMe";
-import { AccessibilityButton, AccessibilityIcon } from "@/components/AccessibilityIcon";
+import { AccessibilityIcon } from "@/components/AccessibilityIcon";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -55,7 +55,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <span className="hidden text-sm text-slate-500 sm:inline">
             {u.name} · {u.role === "owner" ? "בעלים" : "עובד"}
           </span>
-          <AccessibilityButton />
           <button
             className="rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-100"
             onClick={async () => {
@@ -70,7 +69,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <main id="main" tabIndex={-1} className="mx-auto max-w-4xl px-4 py-4 outline-none">
         {children}
       </main>
-      <footer className="mx-auto max-w-4xl px-4 pb-6 text-center text-sm">
+      <footer className="mx-auto max-w-4xl px-4 pb-24 text-center text-sm">
         <Link href="/accessibility" className="inline-flex items-center gap-1.5 text-slate-600 underline">
           <AccessibilityIcon size={18} />
           הצהרת נגישות
