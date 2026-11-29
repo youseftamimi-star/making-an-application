@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Heebo } from "next/font/google";
 import { Providers } from "./providers";
+import { AccessibilityMenu } from "@/components/AccessibilityMenu";
 import "./globals.css";
 
 const heebo = Heebo({ subsets: ["hebrew", "latin"], variable: "--font-heebo" });
@@ -17,7 +18,6 @@ export const viewport: Viewport = {
   themeColor: "#0f172a",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -25,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="he" dir="rtl" className={heebo.variable}>
       <body className="min-h-dvh font-sans antialiased">
         <Providers>{children}</Providers>
+        <AccessibilityMenu />
       </body>
     </html>
   );

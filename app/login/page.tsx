@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { AccessibilityIcon } from "@/components/AccessibilityIcon";
 import { useRouter } from "next/navigation";
 import { api, errorText } from "@/lib/client";
 import { Button, Card, ErrorText, Field } from "@/components/ui";
@@ -18,7 +20,7 @@ export default function LoginPage() {
   }, [router]);
 
   return (
-    <div className="flex min-h-dvh items-center justify-center p-4">
+    <main id="main" className="flex min-h-dvh flex-col items-center justify-center gap-4 p-4">
       <Card className="w-full max-w-sm">
         <h1 className="mb-1 text-2xl font-bold">פנקס</h1>
         <p className="mb-5 text-slate-500">כניסה לקופה</p>
@@ -46,6 +48,10 @@ export default function LoginPage() {
           </Button>
         </form>
       </Card>
-    </div>
+      <Link href="/accessibility" className="inline-flex items-center gap-1.5 text-sm text-slate-600 underline">
+        <AccessibilityIcon size={18} />
+        הצהרת נגישות
+      </Link>
+    </main>
   );
 }

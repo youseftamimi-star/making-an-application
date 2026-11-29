@@ -41,7 +41,7 @@ export default function RecentPage() {
         <ul className="divide-y divide-slate-100">
           {q.data?.rows.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-              <div className={t.status === "cancelled" ? "text-slate-400 line-through" : ""}>
+              <div className={t.status === "cancelled" ? "text-slate-500 line-through" : ""}>
                 <span className="me-2 tabular-nums text-slate-500">{formatTime(t.createdAt)}</span>
                 <Link href={`/c/${t.customerId}`} className="font-semibold hover:underline">
                   {t.customerName}

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Me } from "@/lib/client";
 import { MeContext } from "@/components/useMe";
+import { AccessibilityIcon } from "@/components/AccessibilityIcon";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -30,16 +31,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <MeContext.Provider value={u}>
+      <a href="#main" className="skip-link">
+        דילוג לתוכן הראשי
+      </a>
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-4xl items-center gap-2 px-4 py-2">
           <span className="ms-0 me-3 font-bold">{u.storeName}</span>
-          <nav className="flex flex-1 gap-1 overflow-x-auto">
+          <nav aria-label="ניווט ראשי" className="flex flex-1 gap-1 overflow-x-auto">
             {nav.map((n) => {
               const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
               return (
                 <Link
                   key={n.href}
                   href={n.href}
+                  aria-current={active ? "page" : undefined}
                   className={`whitespace-nowrap rounded-lg px-3 py-2 ${active ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}
                 >
                   {n.label}
@@ -61,7 +66,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-4xl px-4 py-4">{children}</main>
+      <main id="main" tabIndex={-1} className="mx-auto max-w-4xl px-4 py-4 outline-none">
+        {children}
+      </main>
+      <footer className="mx-auto max-w-4xl px-4 pb-24 text-center text-sm">
+        <Link href="/accessibility" className="inline-flex items-center gap-1.5 text-slate-600 underline">
+          <AccessibilityIcon size={18} />
+          הצהרת נגישות
+        </Link>
+      </footer>
     </MeContext.Provider>
   );
 }

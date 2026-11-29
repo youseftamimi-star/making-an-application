@@ -111,7 +111,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
               <Button variant="danger" className="py-5 text-xl" onClick={() => start("debt")}>
                 רישום חוב
               </Button>
-              <Button className="bg-emerald-600 py-5 text-xl active:bg-emerald-700" onClick={() => start("payment")}>
+              <Button className="bg-emerald-700! py-5 text-xl active:bg-emerald-800!" onClick={() => start("payment")}>
                 רישום תשלום
               </Button>
             </div>
@@ -136,8 +136,8 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
         <ul className="divide-y divide-slate-100">
           {history.map((t) => (
             <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-              <div className={t.status === "cancelled" ? "text-slate-400 line-through" : ""}>
-                <span className={`font-semibold ${t.type === "debt" ? "text-rose-600" : "text-emerald-700"} ${t.status === "cancelled" ? "!text-slate-400" : ""}`}>
+              <div className={t.status === "cancelled" ? "text-slate-500 line-through" : ""}>
+                <span className={`font-semibold ${t.type === "debt" ? "text-rose-600" : "text-emerald-700"} ${t.status === "cancelled" ? "!text-slate-500" : ""}`}>
                   {t.type === "debt" ? "חוב" : "תשלום"} {formatAgorot(t.amount)}
                 </span>
                 <span className="ms-2 text-sm text-slate-500">
