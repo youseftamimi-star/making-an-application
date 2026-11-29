@@ -65,7 +65,7 @@ export function PinPad({
 
   return (
     <div className="flex flex-col items-center gap-6 select-none">
-      <div className={`flex gap-4 ${shake ? "animate-shake" : ""}`} dir="ltr" aria-label="PIN">
+      <div className={`flex gap-4 ${shake ? "animate-shake" : ""}`} dir="ltr" aria-hidden>
         {Array.from({ length }, (_, i) => (
           <span
             key={i}
@@ -75,6 +75,10 @@ export function PinPad({
           />
         ))}
       </div>
+      {/* Screen readers hear progress without the digits themselves (it's a secret PIN). */}
+      <p className="sr-only" role="status" aria-live="polite">
+        {`הוקשו ${pin.length} מתוך ${length} ספרות`}
+      </p>
       <div className="grid grid-cols-3 gap-3" dir="ltr">
         {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((d) => (
           <button key={d} type="button" onClick={() => press(d)} disabled={disabled}

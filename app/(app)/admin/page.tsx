@@ -148,7 +148,7 @@ function Staff() {
         <ul className="divide-y divide-slate-100">
           {staff.data?.map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-2 px-4 py-3">
-              <span className={s.active ? "" : "text-slate-400 line-through"}>
+              <span className={s.active ? "" : "text-slate-500 line-through"}>
                 <span className="font-semibold">{s.name}</span>{" "}
                 <span className="text-sm text-slate-500" dir="ltr">
                   @{s.username}

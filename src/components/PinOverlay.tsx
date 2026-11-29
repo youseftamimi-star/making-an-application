@@ -112,13 +112,17 @@ export function PinOverlay(p: Props) {
       tabIndex={-1}
       role="dialog"
       aria-modal="true"
+      aria-labelledby="pin-dialog-title"
       className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-slate-900 text-white outline-none"
     >
       <div className="flex items-center justify-between px-4 py-3">
         <button onClick={p.onClose} className="rounded-xl bg-white/10 px-4 py-2 text-lg active:bg-white/25">
           ביטול
         </button>
-        <span className="text-slate-300">{p.title}</span>
+        <h2 id="pin-dialog-title" className="font-normal text-slate-300">
+          {p.title}
+          <span className="sr-only"> – {p.customerName}</span>
+        </h2>
       </div>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-4 pb-8">

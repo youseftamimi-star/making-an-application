@@ -15,6 +15,19 @@
   }
 }
 
+/* Accessibility (IS 5568 / WCAG 2.0 AA) */
+/* Visible keyboard focus everywhere, even where a component sets outline-none. Blue keeps 3:1 on white and on the dark PIN screen. */
+:focus-visible { outline: 3px solid #2563eb !important; outline-offset: 2px; }
+[tabindex="-1"]:focus-visible { outline: none !important; }
+.skip-link {
+  position: absolute; inset-inline-start: 1rem; top: -100px; z-index: 100;
+  border-radius: 0.75rem; background: #0f172a; color: #fff; padding: 0.75rem 1.25rem; font-weight: 600;
+}
+.skip-link:focus { top: 0.5rem; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
 html, body { background: #f1f5f9; color: #0f172a; }
 button { cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: default; }

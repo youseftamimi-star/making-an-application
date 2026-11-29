@@ -38,6 +38,8 @@ export default function RegisterHome() {
         <input
           ref={input}
           autoFocus
+          type="search"
+          aria-label="חיפוש לקוח"
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="חיפוש לקוח: אותיות ראשונות או 4 ספרות אחרונות"
@@ -68,7 +70,7 @@ export default function RegisterHome() {
                   •••{c.phoneLast4}
                 </span>
               </span>
-              <span className={`text-xl font-bold tabular-nums ${c.balance > 0 ? "text-rose-600" : "text-slate-400"}`}>
+              <span className={`text-xl font-bold tabular-nums ${c.balance > 0 ? "text-rose-600" : "text-slate-600"}`}>
                 {formatAgorot(c.balance)}
               </span>
             </Link>
