@@ -33,6 +33,7 @@ Production: set `DATABASE_URL` to any Postgres 14+, run `db:migrate`, `build`, `
 - `app/api/**/route.ts` — JSON API; wrap handlers with `handler()` and validate input with `body(req, zodSchema)`
 - `app/(app)/*` — logged-in screens: `/` register search, `/c/[id]` customer, `/c/new`, `/recent`, `/admin`
 - `src/components/PinOverlay.tsx` — full-screen customer-facing PIN screen (confirm / set-new-PIN / owner override)
+- `src/components/AccessibilityMenu.tsx` + `src/lib/a11y.ts` — fixed accessibility button/menu (settings in localStorage, applied as `a11y-*` classes on `<html>`, CSS in `app/globals.css`); public statement at `app/accessibility`
 - `src/lib/client.ts` — `api()` fetch wrapper and Hebrew error messages (`errorText`) for every `ErrorCode`
 
 ## Business rules — do not break
@@ -49,6 +50,7 @@ Production: set `DATABASE_URL` to any Postgres 14+, run `db:migrate`, `build`, `
 
 ## Conventions
 - New error code: add to `ErrorCode` + status map in `src/server/errors.ts` and a Hebrew message in `errorText()`.
+- Accessibility (IS 5568 / WCAG 2.0 AA): don't block pinch-zoom, keep the focus ring, give icon-only buttons an `aria-label`, never use color alone. Pages outside `(app)` that must be public go in the middleware matcher exclusion.
 - UI text in Hebrew; use logical Tailwind classes (`ms-`, `me-`, `text-end`) for RTL. Numbers/phones get `dir="ltr"` where needed.
 - Speed is a product KPI (< 7 s per transaction): keep the register flow at search → amount → PIN, auto-submit on the 4th digit.
 - Add a unit test in `tests/unit/ledger.test.ts` for any change to a business rule, and an e2e test in `tests/e2e/core-flow.spec.ts` for any change to a register flow.
