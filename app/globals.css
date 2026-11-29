@@ -20,3 +20,50 @@ button { cursor: pointer; touch-action: manipulation; }
 button:disabled { cursor: default; }
 input, button { font: inherit; }
 .tabular-nums { font-variant-numeric: tabular-nums; }
+
+/* ---- Accessibility (IS 5568 / WCAG 2.0 AA) ----
+   Always on: a visible keyboard focus ring, and no animations when the OS asks for reduced motion.
+   The a11y-* classes are toggled on <html> by the accessibility menu (src/lib/a11y.ts). */
+:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+html.a11y-no-motion *, html.a11y-no-motion ::before, html.a11y-no-motion ::after {
+  animation: none !important; transition: none !important; scroll-behavior: auto !important;
+}
+
+html.a11y-links a, html.a11y-links button {
+  text-decoration: underline !important; text-underline-offset: 3px;
+  outline: 3px solid #f59e0b !important; outline-offset: 2px;
+}
+
+html.a11y-font, html.a11y-font * { font-family: Arial, "Helvetica Neue", sans-serif !important; }
+
+html.a11y-spacing body * {
+  line-height: 1.8 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important;
+}
+
+html.a11y-focus :focus-visible, html.a11y-focus :focus {
+  outline: 4px solid #000 !important; outline-offset: 2px !important; box-shadow: 0 0 0 8px #facc15 !important;
+}
+
+html.a11y-cursor, html.a11y-cursor * {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24'%3E%3Cpath d='M4 2l15 11.5-6.6.9 3.9 7.4-2.9 1.4-3.8-7.4L4 20z' fill='%23000' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E") 4 2, auto !important;
+}
+
+/* filter on <html> (not <body>) so fixed overlays keep positioning against the viewport */
+html.a11y-contrast-gray { filter: grayscale(100%); }
+
+html.a11y-contrast-high, html.a11y-contrast-high body { background: #000 !important; }
+html.a11y-contrast-high body * {
+  background-color: #000 !important; color: #fff !important; border-color: #fff !important;
+  box-shadow: none !important; text-shadow: none !important;
+}
+html.a11y-contrast-high a, html.a11y-contrast-high a * { color: #ffeb3b !important; text-decoration: underline !important; }
+html.a11y-contrast-high button { color: #ffeb3b !important; border: 2px solid #ffeb3b !important; }
+html.a11y-contrast-high button * { color: inherit !important; }
+html.a11y-contrast-high button[aria-pressed="true"] { background-color: #ffeb3b !important; color: #000 !important; }
+html.a11y-contrast-high button[aria-pressed="true"] * { background-color: transparent !important; color: #000 !important; }
+html.a11y-contrast-high input { border: 2px solid #fff !important; }
+html.a11y-contrast-high ::placeholder { color: #ccc !important; }
