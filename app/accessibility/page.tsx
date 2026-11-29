@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AccessibilityIcon } from "@/components/AccessibilityIcon";
 
 // Accessibility statement (הצהרת נגישות) required by the Service Accessibility Regulations, 2013.
 // Public page: listed in middleware.ts so it opens without a login.
@@ -13,7 +14,12 @@ const CONTACT = process.env.NEXT_PUBLIC_ACCESSIBILITY_CONTACT;
 export default function AccessibilityStatement() {
   return (
     <main id="main" className="mx-auto max-w-3xl space-y-6 p-4 py-8 leading-relaxed">
-      <h1 className="text-3xl font-bold">הצהרת נגישות</h1>
+      <h1 className="flex items-center gap-3 text-3xl font-bold">
+        <span className="inline-flex size-12 items-center justify-center rounded-full bg-blue-700 text-white">
+          <AccessibilityIcon size={32} />
+        </span>
+        הצהרת נגישות
+      </h1>
       <p>
         פנקס הוא פנקס חובות דיגיטלי למכולות. אנחנו רואים חשיבות בכך שכל אדם, כולל אנשים עם מוגבלות, יוכל להשתמש
         במערכת: המוכרים שעובדים בה והלקוחות שמאשרים בה פעולות בקוד סודי.
