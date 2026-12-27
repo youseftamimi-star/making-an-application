@@ -41,8 +41,9 @@ Schema change: edit `backend/src/db/schema.ts` → `npm run db:generate` → `np
 
 ## Deployment (Railway)
 - One project, environments `production` (branch `main`) and `dev` (branch `dev`), each with services `frontend` and `backend`.
-  Root directories are `/frontend` and `/backend`; settings live in `<folder>/railway.json`.
-- backend variables: `DATABASE_URL` (secret, Postgres 14+), `PORT` (4000). Migrations run before each deploy.
+  Root directories are `/frontend` and `/backend`. Build/deploy settings live on the Railway services (`railway.json` is
+  deprecated there): build `npm run build`, start `npm start`, health checks `/login` and `/api/health`.
+- backend variables: `DATABASE_URL` (secret, Postgres 14+), `PORT` (4000). `npm run db:migrate` is the pre-deploy command, so migrations run before each deploy.
 - frontend variable: `BACKEND_URL`, the backend's private Railway address. It is baked in by `next build`, so a change needs a rebuild.
 - Only the frontend has a public domain. First visit goes to `/setup`.
 
