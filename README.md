@@ -24,12 +24,23 @@ Next.js 15 · React 19 · TypeScript · Tailwind CSS 4 · PostgreSQL · Drizzle 
 
 צריך Node.js 20 ומעלה. אין צורך ב-Docker, כי מסד הנתונים המקומי רץ דרך npm.
 
+הפרויקט מחולק לשתי תיקיות: `backend` (ה-API ומסד הנתונים) ו-`frontend` (המסכים).
+
 ```bash
+cd backend
 npm install
 cp .env.example .env
 npm run db:start      # מסד נתונים מקומי על פורט 5433. להשאיר פתוח בטרמינל נפרד
 npm run db:migrate
 npm run seed          # חנות לדוגמה
+npm run dev           # ה-API על http://localhost:4000
+```
+
+בטרמינל נוסף:
+
+```bash
+cd frontend
+npm install
 npm run dev           # http://localhost:3000
 ```
 
@@ -48,23 +59,21 @@ npm run dev           # http://localhost:3000
 ## בדיקות
 
 ```bash
-npm test              # בדיקות יחידה לכללי העסקאות
-npm run test:e2e      # בדיקות בדפדפן (Google Chrome). דורש ש-db:start ירוץ
-npm run typecheck
+cd backend && npm test            # בדיקות יחידה לכללי העסקאות
+cd frontend && npm run test:e2e   # בדיקות בדפדפן (Google Chrome). דורש ש-db:start ירוץ
+npm run typecheck                 # בכל אחת מהתיקיות
 ```
 
-## העלאה לשרת
+## העלאה לשרת (Railway)
 
-1. מגדירים `DATABASE_URL` לכל PostgreSQL בגרסה 14 ומעלה.
-2. מריצים:
+פרויקט אחד עם שתי סביבות: `production` (ענף `main`) ו-`dev` (ענף `dev`). בכל סביבה שני שירותים: `frontend` ו-`backend`.
 
-```bash
-npm run db:migrate
-npm run build
-npm start
-```
+| שירות | משתנים |
+|---|---|
+| `backend` | `DATABASE_URL` (סודי, PostgreSQL 14 ומעלה), `PORT` |
+| `frontend` | `BACKEND_URL` (הכתובת הפנימית של ה-backend) |
 
-3. בכניסה הראשונה האפליקציה עוברת למסך `/setup`, שבו יוצרים את החנות ואת בעל העסק.
+המיגרציות רצות לבד לפני כל העלאה של ה-backend. בכניסה הראשונה האפליקציה עוברת למסך `/setup`, שבו יוצרים את החנות ואת בעל העסק.
 
 ## עוד לא נבנה
 
@@ -74,10 +83,10 @@ npm start
 
 ## מבנה הקוד
 
-- `src/server/ledger.ts` — כל הלוגיקה שמשנה יתרות (עסקאות, ביטולים, לקוחות, איפוס קוד)
-- `app/api/` — ה-API
-- `app/(app)/` — המסכים: קופה, לקוח, לקוח חדש, עסקאות אחרונות, ניהול
-- `src/components/PinOverlay.tsx` — מסך הקוד שהלקוח רואה
-- `tests/` — בדיקות יחידה ובדיקות דפדפן
+- `backend/src/server/ledger.ts` — כל הלוגיקה שמשנה יתרות (עסקאות, ביטולים, לקוחות, איפוס קוד)
+- `backend/app/api/` — ה-API
+- `frontend/app/(app)/` — המסכים: קופה, לקוח, לקוח חדש, עסקאות אחרונות, ניהול
+- `frontend/src/components/PinOverlay.tsx` — מסך הקוד שהלקוח רואה
+- `backend/tests/`, `frontend/tests/` — בדיקות יחידה ובדיקות דפדפן
 
 פרטים למפתחים נמצאים ב-[CLAUDE.md](CLAUDE.md).
