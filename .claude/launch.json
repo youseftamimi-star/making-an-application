@@ -2,16 +2,34 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "pinkas-dev",
+      "name": "pinkas-frontend",
       "runtimeExecutable": "/bin/zsh",
-      "runtimeArgs": ["-c", "export PATH=\"$HOME/.local/node/bin:$PATH\" && npm run dev"],
+      "runtimeArgs": [
+        "-c",
+        "export PATH=\"$HOME/.local/node/bin:$PATH\" && cd frontend && npm run dev"
+      ],
       "port": 3000
     },
     {
-      "name": "pinkas-dev-windows",
+      "name": "pinkas-backend",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": [
+        "-c",
+        "export PATH=\"$HOME/.local/node/bin:$PATH\" && cd backend && npm run dev"
+      ],
+      "port": 4000
+    },
+    {
+      "name": "pinkas-frontend-windows",
       "runtimeExecutable": "C:/PROGRA~1/nodejs/npm.cmd",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
       "port": 3000
+    },
+    {
+      "name": "pinkas-backend-windows",
+      "runtimeExecutable": "C:/PROGRA~1/nodejs/npm.cmd",
+      "runtimeArgs": ["--prefix", "backend", "run", "dev"],
+      "port": 4000
     }
   ]
 }
