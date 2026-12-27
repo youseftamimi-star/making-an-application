@@ -2,10 +2,22 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "pinkas-dev",
+      "name": "pinkas-frontend",
       "runtimeExecutable": "/bin/zsh",
-      "runtimeArgs": ["-c", "export PATH=\"$HOME/.local/node/bin:$PATH\" && npm run dev"],
+      "runtimeArgs": [
+        "-c",
+        "export PATH=\"$HOME/.local/node/bin:$PATH\" && cd frontend && npm run dev"
+      ],
       "port": 3000
+    },
+    {
+      "name": "pinkas-backend",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": [
+        "-c",
+        "export PATH=\"$HOME/.local/node/bin:$PATH\" && cd backend && npm run dev"
+      ],
+      "port": 4000
     }
   ]
 }
