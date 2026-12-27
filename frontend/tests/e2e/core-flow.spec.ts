@@ -6,6 +6,7 @@
  * Each test uses its own customer so the tests don't depend on each other's balances.
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
 import { Client } from "pg";
 import { E2E_DB } from "../../playwright.config";
 
@@ -275,4 +276,51 @@ test("employees can't reach owner screens or APIs, and no API exposes a hash", a
 
   const anon = await browser.newContext();
   expect((await anon.request.get("/api/customers")).status()).toBe(401);
+});
+
+test("statement: running balance skips a cancelled debt, and the Excel file matches", async ({ browser }) => {
+  const owner = await session(browser, OWNER);
+  const post = async (url: string, data: unknown) => {
+    const res = await owner.request.post(url, { data });
+    expect(res.ok()).toBeTruthy();
+    return res.json();
+  };
+  const customer = await post("/api/customers", { name: "שרה דוח", phone: "0521112222", creditLimit: null, pin: "1234" });
+  const add = (type: string, amount: number) =>
+    post("/api/transactions", { customerId: customer.id, type, amount, pin: "1234" });
+  const first = await add("debt", 10000);
+  await add("debt", 4550);
+  await add("payment", 1000);
+  // cancelled after newer transactions, so their stored balanceAfter still includes it
+  await post(`/api/transactions/${first.id}/cancel`, { pin: "1234" });
+
+  await owner.goto(`/c/${customer.id}`);
+  await owner.getByRole("link", { name: "דף חשבון" }).click();
+  await expect(owner.getByRole("heading", { name: "דף חשבון" })).toBeVisible();
+  const rows = owner.locator("tbody tr");
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(0)).toContainText("בוטל");
+  await expect(rows.nth(1).locator("td").last()).toContainText("45.50");
+  await expect(rows.nth(2).locator("td").last()).toContainText("35.50");
+  await expect(owner.getByText("יתרה לתשלום")).toContainText("35.50");
+
+  const [file] = await Promise.all([
+    owner.waitForEvent("download"),
+    owner.getByRole("button", { name: "הורדה ל-Excel" }).click(),
+  ]);
+  expect(file.suggestedFilename()).toBe("דף חשבון - שרה דוח.csv");
+  const csv = await readFile(await file.path(), "utf8");
+  expect(csv.startsWith("\uFEFF")).toBe(true);
+  expect(csv.trim().split("\r\n").slice(1).map((l) => l.split(",").slice(1).join(","))).toEqual([
+    "חוב,100.00,,בוטל",
+    "חוב,45.50,45.50,",
+    "תשלום,-10.00,35.50,",
+  ]);
+
+  // on paper: the statement only, readable even with high contrast on
+  await owner.evaluate(() => document.documentElement.classList.add("a11y-contrast-high"));
+  await owner.emulateMedia({ media: "print" });
+  await expect(owner.getByRole("button", { name: "הדפסה" })).toBeHidden();
+  await expect(owner.getByRole("button", { name: "תפריט נגישות" })).toBeHidden();
+  await expect(rows.nth(1).locator("td").first()).toHaveCSS("color", "rgb(0, 0, 0)");
 });
