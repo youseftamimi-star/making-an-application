@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { api, type Me } from "@/lib/client";
 import { MeContext } from "@/components/useMe";
+import { PaymentReceipt } from "@/components/PaymentReceipt";
 import { useEffect, useState } from "react";
 import { isSoundOn, playChaChing, setSoundOn } from "@/lib/sound";
 
@@ -65,6 +66,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="mx-auto max-w-4xl px-4 py-4">{children}</main>
+      {path === "/" && <PaymentReceipt />}
     </MeContext.Provider>
   );
 }
