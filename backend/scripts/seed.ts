@@ -1,7 +1,7 @@
 // Demo data for local development. Refuses to run if a store already exists.
 // Demo logins (local only):
-//   owner    / owner1234     (manager code 9999)
-//   employee / employee1234
+//   owner    / owner1234     (login code 1111, manager code 9999)
+//   employee / employee1234  (login code 2222)
 // Every demo customer's PIN is 1234.
 import "dotenv/config";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -25,6 +25,7 @@ const owner = await setupStore(db, {
   username: "owner",
   password: "owner1234",
   managerPin: "9999",
+  loginCode: "1111",
 });
 const ownerActor: Actor = { staffId: owner.id, storeId: owner.storeId, role: "owner" };
 const emp = await createStaff(db, ownerActor, {
@@ -32,6 +33,7 @@ const emp = await createStaff(db, ownerActor, {
   username: "employee",
   password: "employee1234",
   role: "employee",
+  loginCode: "2222",
 });
 const empActor: Actor = { staffId: emp.id, storeId: owner.storeId, role: "employee" };
 

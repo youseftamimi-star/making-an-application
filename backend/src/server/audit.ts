@@ -5,6 +5,7 @@ export type AuditAction =
   | "store_setup"
   | "staff_created"
   | "staff_deactivated"
+  | "login_code_set"
   | "customer_created"
   | "customer_updated"
   | "tx_created"

@@ -28,6 +28,12 @@ export function recordFailure(key: string, windowMs: number) {
   else f.count++;
 }
 
+/** Takes back one failure that was counted before the check finished. */
+export function refundFailure(key: string) {
+  const f = failures.get(key);
+  if (f && f.count > 0) f.count--;
+}
+
 export function clearFailures(key: string) {
   failures.delete(key);
 }

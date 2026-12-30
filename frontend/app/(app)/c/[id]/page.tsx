@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorText, type Customer } from "@/lib/client";
 import { formatAgorot, parseShekelsToAgorot } from "@/lib/money";
 import { formatDateTime } from "@/lib/format";
-import { debtLevel, partnerJoke } from "@/lib/debtLevel";
+import { debtAge, type DebtAgeLevel } from "@/lib/debtAge";
 import { AmountKeypad } from "@/components/AmountKeypad";
 import { PinOverlay } from "@/components/PinOverlay";
 import { CancelTx } from "@/components/CancelTx";
@@ -29,6 +29,13 @@ type Data = { customer: Customer; history: HistoryRow[]; unseenGift: number; ser
 
 /** One-tap amounts in shekels (the banknotes). */
 const QUICK_AMOUNTS = [20, 50, 100, 200];
+
+/** Balance card colors: green up to 30 days without a payment, yellow 30–60, red over 60. */
+const AGE_STYLE: Record<DebtAgeLevel, { card: string; badge: string }> = {
+  ok: { card: "!border-emerald-400 !bg-emerald-50", badge: "bg-emerald-100 text-emerald-800" },
+  warn: { card: "!border-amber-400 !bg-amber-50", badge: "bg-amber-100 text-amber-800" },
+  late: { card: "!border-rose-500 !bg-rose-50", badge: "bg-rose-100 text-rose-800" },
+};
 
 export default function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -58,6 +65,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
 
   const agorot = parseShekelsToAgorot(amount);
   const locked = !!c.pinLockedUntil && new Date(c.pinLockedUntil).getTime() > Date.now() + skew;
+  const age = debtAge(c.balance, history, Date.now() + skew);
 
   function start(type: "debt" | "payment") {
     setFormError(null);
@@ -78,16 +86,22 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
 
   const after = pending && agorot ? (pending === "debt" ? c.balance + agorot : c.balance - agorot) : 0;
   const overLimit = pending === "debt" && c.creditLimit != null && after > c.creditLimit;
-  const level = debtLevel(c.balance);
 
   return (
     <div className="space-y-4">
-      <Card className="flex flex-wrap items-center justify-between gap-3">
-        <div>
+      <Card
+        className={`flex flex-wrap items-center justify-between gap-3 border-2 ${AGE_STYLE[age.level].card}`}
+      >
+        <div data-testid="debt-age" data-level={age.level}>
           <h1 className="text-3xl font-bold">{c.name}</h1>
           <p className="text-slate-500" dir="ltr">
             {c.phone.replace(/^(\d{3})(\d+)$/, "$1-$2")}
           </p>
+          {age.days != null && (
+            <p className={`mt-1 inline-block rounded-md px-2 py-0.5 text-sm font-medium ${AGE_STYLE[age.level].badge}`}>
+              {age.days === 0 ? "שילם או נרשם היום" : `${age.days} ימים בלי תשלום`}
+            </p>
+          )}
           {locked && <p className="mt-1 text-sm font-medium text-amber-700">הקוד נעול זמנית אחרי ניסיונות שגויים</p>}
         </div>
         <Link
@@ -100,9 +114,6 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
           <p className="text-sm text-slate-500">יתרת חוב</p>
           <p data-testid="balance" className={`text-4xl font-bold tabular-nums ${c.balance > 0 ? "text-rose-600" : "text-slate-700"}`}>
             {formatAgorot(c.balance)}
-          </p>
-          <p data-testid="debt-level" className="text-base font-medium text-slate-600">
-            <span aria-hidden="true">{level.emoji}</span> {level.title}
           </p>
           <p className="text-sm text-slate-500">
             תקרת אשראי: {c.creditLimit == null ? "ללא" : formatAgorot(c.creditLimit)}
@@ -235,9 +246,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
               ? `חריגה מתקרת האשראי (${formatAgorot(c.creditLimit!)}). נדרש אישור בעלים.`
               : locked
                 ? "הקוד של הלקוח נעול זמנית. בעל העסק יכול לאשר."
-                : pending === "debt"
-                  ? partnerJoke(c.balance)
-                  : undefined
+                : undefined
           }
           onPin={(pin) => api("/api/transactions", { body: { customerId: c.id, type: pending, amount: agorot, pin } })}
           onOverride={(override) =>

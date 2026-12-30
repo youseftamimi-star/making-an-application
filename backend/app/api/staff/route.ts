@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getDb } from "@/db";
-import { body, handler, zManagerPin } from "@/server/api";
+import { body, handler, zManagerPin, zPin } from "@/server/api";
 import { requireUser } from "@/server/session";
 import { createStaff, listStaff } from "@/server/staff";
 
@@ -16,6 +16,7 @@ export const POST = handler(async (req: Request) => {
       password: z.string().min(8).max(200),
       role: z.enum(["owner", "employee"]),
       managerPin: zManagerPin.optional(),
+      loginCode: zPin.optional(),
     }),
   );
   return createStaff(getDb(), actor, input);
