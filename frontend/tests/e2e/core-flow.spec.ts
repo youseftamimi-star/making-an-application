@@ -447,3 +447,37 @@ test("statement: running balance skips a cancelled debt, and the Excel file matc
   await expect(owner.getByRole("button", { name: "תפריט נגישות" })).toBeHidden();
   await expect(rows.nth(1).locator("td").first()).toHaveCSS("color", "rgb(0, 0, 0)");
 });
+
+test("customer card is green / yellow / red by days without a payment", async ({ browser }) => {
+  const page = await session(browser, OWNER);
+  const res = await page.request.post("/api/customers", {
+    data: { name: "גיל ותיק", phone: "0546660001", creditLimit: null, pin: "1234" },
+  });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  const { id } = (await res.json()) as { id: string };
+  const addTx = (type: "debt" | "payment", amount: number) =>
+    page.request.post("/api/transactions", { data: { customerId: id, type, amount, pin: "1234" } });
+  expect((await addTx("debt", 10000)).ok()).toBeTruthy();
+
+  const card = page.getByTestId("debt-age");
+  const backdate = (days: number) =>
+    sql(`update transactions set created_at = now() - make_interval(days => $2) where customer_id = $1`, [id, days]);
+
+  await page.goto(`/c/${id}`);
+  await expect(card).toHaveAttribute("data-level", "ok");
+
+  await backdate(45);
+  await page.reload();
+  await expect(card).toHaveAttribute("data-level", "warn");
+  await expect(card).toContainText("45 ימים בלי תשלום");
+
+  await backdate(75);
+  await page.reload();
+  await expect(card).toHaveAttribute("data-level", "late");
+  await expect(card).toContainText("75 ימים בלי תשלום");
+
+  // a payment today resets the clock
+  expect((await addTx("payment", 1000)).ok()).toBeTruthy();
+  await page.reload();
+  await expect(card).toHaveAttribute("data-level", "ok");
+});
