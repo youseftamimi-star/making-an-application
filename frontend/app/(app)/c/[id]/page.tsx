@@ -41,7 +41,6 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
 
   const [amount, setAmount] = useState("");
   const [pending, setPending] = useState<null | "debt" | "payment">(null);
-  const [payingAll, setPayingAll] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState<null | "set" | "manager">(null);
   const [managerPin, setManagerPin] = useState<string | undefined>();
@@ -61,14 +60,6 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
       return setFormError(`התשלום גבוה מיתרת החוב (${formatAgorot(c.balance)}).`);
     }
     setPending(type);
-  }
-
-  /** Pays the whole balance in one tap. The customer still confirms with their PIN. */
-  function payAll() {
-    setFormError(null);
-    setAmount((c.balance / 100).toFixed(2));
-    setPayingAll(true);
-    setPending("payment");
   }
 
   const after = pending && agorot ? (pending === "debt" ? c.balance + agorot : c.balance - agorot) : 0;
@@ -129,15 +120,6 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
                 רישום תשלום
               </Button>
             </div>
-            {c.balance > 0 && (
-              <button
-                type="button"
-                onClick={payAll}
-                className="w-full rounded-xl border-2 border-emerald-700 bg-emerald-50 px-4 py-4 text-xl font-semibold text-emerald-800 active:bg-emerald-100"
-              >
-                תשלום כל החוב · <bdi className="tabular-nums">{formatAgorot(c.balance)}</bdi>
-              </button>
-            )}
             <ErrorText>{formError}</ErrorText>
           </div>
           <AmountKeypad value={amount} onChange={setAmount} />
@@ -205,12 +187,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
           onOverride={(override) =>
             api("/api/transactions", { body: { customerId: c.id, type: pending, amount: agorot, override } })
           }
-          onClose={() => {
-            setPending(null);
-            // don't leave the full balance in the field, where it could be saved as a new debt by mistake
-            if (payingAll) setAmount("");
-            setPayingAll(false);
-          }}
+          onClose={() => setPending(null)}
           onDone={() => {
             qc.invalidateQueries();
             router.push("/");

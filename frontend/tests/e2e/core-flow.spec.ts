@@ -90,43 +90,6 @@ test("partial payment needs a PIN; a payment above the balance is blocked", asyn
   expect(await balanceOf(page, "יוסי לוי")).toBe(1220);
 });
 
-test("pay the whole debt in one tap: needs the PIN, leaves 0, and the button goes away", async ({ browser }) => {
-  const owner = await session(browser, OWNER);
-  const created = await owner.request.post("/api/customers", {
-    data: { name: "גילה סגירה", phone: "0523334455", creditLimit: null, pin: "1234" },
-  });
-  const { id } = await created.json();
-  const debt = await owner.request.post("/api/transactions", {
-    data: { customerId: id, type: "debt", amount: 11590, pin: "1234" },
-  });
-  expect(debt.ok()).toBeTruthy();
-
-  await owner.goto(`/c/${id}`);
-  const payAll = owner.getByRole("button", { name: /תשלום כל החוב/ });
-  await expect(payAll).toContainText("115.90");
-  const dialog = owner.getByRole("dialog");
-
-  // backing out saves nothing and doesn't leave the amount in the field
-  await payAll.click();
-  await expect(dialog).toContainText("יתרה חדשה");
-  await dialog.getByRole("button", { name: "ביטול" }).click();
-  await expect(owner.getByPlaceholder("0")).toHaveValue("");
-  expect(await balanceOf(owner, "גילה סגירה")).toBe(11590);
-
-  await payAll.click();
-  await tapPin(owner, "0000");
-  await expect(dialog.getByRole("alert")).toContainText("קוד שגוי");
-  expect(await balanceOf(owner, "גילה סגירה")).toBe(11590); // BR-01
-  await tapPin(owner, "1234");
-  await expect(owner.getByRole("status")).toContainText("התשלום נרשם");
-  await expect(owner).toHaveURL("/");
-  expect(await balanceOf(owner, "גילה סגירה")).toBe(0);
-
-  await owner.goto(`/c/${id}`);
-  await expect(owner.getByTestId("balance")).toBeVisible();
-  await expect(payAll).toHaveCount(0);
-});
-
 test("cancel within 15 minutes with the customer's PIN keeps the row as cancelled", async ({ browser }) => {
   const page = await session(browser, EMPLOYEE);
   // the 20 ₪ payment from the previous test may not exist if run alone, so make a fresh one
