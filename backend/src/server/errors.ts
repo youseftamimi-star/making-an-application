@@ -11,9 +11,12 @@ export type ErrorCode =
   | "ALREADY_CANCELLED"
   | "PHONE_EXISTS"
   | "USERNAME_EXISTS"
+  | "LOGIN_CODE_TAKEN"
   | "BAD_CREDENTIALS"
   | "RATE_LIMITED"
-  | "ALREADY_SET_UP";
+  | "ALREADY_SET_UP"
+  | "BAD_DONOR"
+  | "FUND_TOO_LOW";
 
 const STATUS: Record<ErrorCode, number> = {
   UNAUTHORIZED: 401,
@@ -28,9 +31,12 @@ const STATUS: Record<ErrorCode, number> = {
   ALREADY_CANCELLED: 409,
   PHONE_EXISTS: 409,
   USERNAME_EXISTS: 409,
+  LOGIN_CODE_TAKEN: 409,
   BAD_CREDENTIALS: 401,
   RATE_LIMITED: 429,
   ALREADY_SET_UP: 409,
+  BAD_DONOR: 422,
+  FUND_TOO_LOW: 409,
 };
 
 export class AppError extends Error {

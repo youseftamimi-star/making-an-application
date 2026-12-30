@@ -5,6 +5,7 @@ export type AuditAction =
   | "store_setup"
   | "staff_created"
   | "staff_deactivated"
+  | "login_code_set"
   | "customer_created"
   | "customer_updated"
   | "tx_created"
@@ -13,7 +14,10 @@ export type AuditAction =
   | "tx_cancel_override"
   | "pin_reset"
   | "pin_failed"
-  | "pin_locked";
+  | "pin_locked"
+  | "donation_created"
+  | "donation_cancelled"
+  | "gift_created";
 
 export async function audit(
   db: Pick<DB, "insert">,

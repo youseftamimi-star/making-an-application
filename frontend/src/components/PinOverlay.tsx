@@ -30,6 +30,8 @@ type Props = {
   notice?: string;
   /** Hide the customer PIN pad: only the owner override path is offered (e.g. over the credit limit, PIN locked). */
   overrideOnly?: boolean;
+  /** Agorot taken off this customer's debt by the anonymous help fund since their last visit. */
+  gift?: number;
   /** Replaces the default prompt above the pad. */
   prompt?: string;
 };
@@ -145,6 +147,13 @@ export function PinOverlay(p: Props) {
               <p className="text-lg font-semibold tabular-nums sm:text-2xl">{formatAgorot(s.after)}</p>
             </div>
           </div>
+        )}
+
+        {!!p.gift && (
+          <p className="rounded-2xl bg-emerald-600 px-5 py-3 text-center text-lg">
+            <span className="block text-xl font-bold">💚 מישהו עזר לך</span>
+            ירדו {formatAgorot(p.gift)} מהחוב
+          </p>
         )}
 
         {p.notice && <p className="rounded-xl bg-amber-500/20 px-4 py-2 text-amber-200">{p.notice}</p>}

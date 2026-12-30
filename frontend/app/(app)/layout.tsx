@@ -27,7 +27,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const nav = [
     { href: "/", label: "קופה" },
     { href: "/recent", label: "עסקאות אחרונות" },
-    ...(u.role === "owner" ? [{ href: "/admin", label: "ניהול" }] : []),
+    ...(u.role === "owner" ? [{ href: "/fund", label: "עזרה בסתר" }, { href: "/admin", label: "ניהול" }] : []),
   ];
 
   return (

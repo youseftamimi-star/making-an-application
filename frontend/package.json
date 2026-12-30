@@ -10,6 +10,7 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -H :: -p ${PORT:-3000}",
+    "test": "vitest run",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit"
   },
@@ -29,6 +30,7 @@
     "pg": "^8.23.1",
     "postcss": "^8.5.33",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0"
   }
 }

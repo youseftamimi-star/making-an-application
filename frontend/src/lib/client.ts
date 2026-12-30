@@ -53,14 +53,24 @@ export function errorText(e: unknown): string {
       return "כבר קיים לקוח עם מספר הטלפון הזה.";
     case "USERNAME_EXISTS":
       return "שם המשתמש תפוס.";
+    case "LOGIN_CODE_TAKEN":
+      return x.reason === "same_as_manager_pin"
+        ? "קוד הכניסה חייב להיות שונה מקוד הבעלים."
+        : "הקוד תפוס. בחרו קוד אחר.";
     case "BAD_CREDENTIALS":
-      return "שם משתמש או סיסמה שגויים.";
+      return x.reason === "login_code" ? "קוד שגוי. נסו שוב." : "שם משתמש או סיסמה שגויים.";
     case "RATE_LIMITED":
-      return "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.";
+      return x.reason === "login_code"
+        ? "יותר מדי קודים שגויים. אפשר להיכנס עם סיסמה, או לנסות שוב בעוד שעה."
+        : "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.";
     case "NOT_FOUND":
       return "לא נמצא.";
     case "VALIDATION":
       return "יש לבדוק את הפרטים שהוזנו.";
+    case "BAD_DONOR":
+      return "הטלפון או הקוד שגויים.";
+    case "FUND_TOO_LOW":
+      return `אין מספיק כסף בקופה (${formatAgorot(Number(x.fund))}).`;
     case "ALREADY_SET_UP":
       return "המערכת כבר הוגדרה. היכנסו עם המשתמש הקיים.";
     default:

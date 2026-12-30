@@ -1,0 +1,1 @@
+ALTER TABLE "staff_users" ADD COLUMN "login_code_hash" text;

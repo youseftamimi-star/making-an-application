@@ -51,7 +51,8 @@ Schema change: edit `backend/src/db/schema.ts` → `npm run db:generate` → `np
 - `backend/src/server/ledger.ts` — **all balance-changing business logic** (create/cancel transaction, customers, PIN reset). Routes stay thin.
 - `backend/src/server/{session,staff,audit,hash,errors,api,rateLimit}.ts` — auth, staff, audit log, error → HTTP mapping, zod helpers
 - `backend/app/api/**/route.ts` — JSON API; wrap handlers with `handler()` and validate input with `body(req, zodSchema)`
-- `frontend/app/(app)/*` — logged-in screens: `/` register search, `/c/[id]` customer, `/c/new`, `/recent`, `/admin`
+- `frontend/app/(app)/*` — logged-in screens: `/` register search, `/c/[id]` customer, `/c/new`, `/recent`, `/fund` (anonymous help fund, owner only), `/admin`
+- `frontend/app/(app)/c/[id]/statement` + `frontend/src/lib/statement.ts` — customer statement (print / CSV for Excel); the running balance is worked out from active rows, not from `balanceAfter`
 - `frontend/src/components/PinOverlay.tsx` — full-screen customer-facing PIN screen (confirm / set-new-PIN / owner override)
 - `frontend/src/components/AccessibilityMenu.tsx` + `frontend/src/lib/a11y.ts` — fixed accessibility button/menu (settings in localStorage, applied as `a11y-*` classes on `<html>`, CSS in `frontend/app/globals.css`); public statement at `frontend/app/accessibility`
 - `frontend/src/lib/client.ts` — `api()` fetch wrapper and Hebrew error messages (`errorText`) for every `ErrorCode`
@@ -63,7 +64,9 @@ Schema change: edit `backend/src/db/schema.ts` → `npm run db:generate` → `np
 - **BR-05:** one customer per phone per store (`customers_store_phone_uq`).
 - **BR-06:** online only. The service worker caches static assets only, never `/api`.
 - Cancel = mark `cancelled`, never delete. Employee + customer PIN within 15 min (`CANCEL_WINDOW_MS`); after that owner override only.
+- Staff sign in by account (role) + a 4-digit login code, unique per role and different from the owner code; username + password is the fallback. 10 wrong codes per role in an hour block code login only.
 - 5 wrong PINs → locked 5 min. Owner override = owner session, or owner's manager code typed on an employee device. Every override, cancel, PIN reset and failed PIN goes to `audit_log`.
+- **Anonymous help fund (עזרה בסתר):** donor (phone + own PIN) → `stores.fundBalance` → customer (owner's manager code, a `payment` with `fromFund`). Never return `donorCustomerId` from an API, write it to `audit_log`, or link a donation to a gift. `/fund` never shows a recipient's name outside the owner's pick/give steps, and employees aren't told a payment came from the fund. Lock order: customer row, then store row.
 - Credit limit: a debt over the limit needs an owner override. A payment can't exceed the balance.
 - Money is **integer agorot** everywhere (DB and code). Convert only at the edges: `parseShekelsToAgorot`, `formatAgorot`.
 - Wrong-PIN state must be committed, so ledger functions *return* an `AppError` from the transaction callback (see `runCommitting`) instead of throwing.
