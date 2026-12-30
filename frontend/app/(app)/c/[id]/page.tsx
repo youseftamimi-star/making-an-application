@@ -1,5 +1,6 @@
 "use client";
 import { use, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorText, type Customer } from "@/lib/client";
@@ -89,6 +90,12 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
           </p>
           {locked && <p className="mt-1 text-sm font-medium text-amber-700">הקוד נעול זמנית אחרי ניסיונות שגויים</p>}
         </div>
+        <Link
+          href={`/c/${id}/statement`}
+          className="ms-auto rounded-xl border border-slate-300 px-4 py-3 font-medium text-slate-900 active:bg-slate-100"
+        >
+          דף חשבון
+        </Link>
         <div className="text-end">
           <p className="text-sm text-slate-500">יתרת חוב</p>
           <p data-testid="balance" className={`text-4xl font-bold tabular-nums ${c.balance > 0 ? "text-rose-600" : "text-slate-700"}`}>
