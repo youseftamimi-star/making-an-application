@@ -23,8 +23,12 @@ type HistoryRow = {
   createdAt: string;
   cancelledAt: string | null;
   staffName: string;
+  fromFund: boolean;
 };
-type Data = { customer: Customer; history: HistoryRow[]; serverNow: string };
+type Data = { customer: Customer; history: HistoryRow[]; unseenGift: number; serverNow: string };
+
+/** One-tap amounts in shekels (the banknotes). */
+const QUICK_AMOUNTS = [20, 50, 100, 200];
 
 export default function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -42,6 +46,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
 
   const [amount, setAmount] = useState("");
   const [pending, setPending] = useState<null | "debt" | "payment">(null);
+  const [payingAll, setPayingAll] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState<null | "set" | "manager">(null);
   const [managerPin, setManagerPin] = useState<string | undefined>();
@@ -49,7 +54,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
 
   if (q.isPending) return <p className="p-8 text-center text-slate-500">טוען…</p>;
   if (q.isError) return <ErrorText>{errorText(q.error)}</ErrorText>;
-  const { customer: c, history, skew } = q.data;
+  const { customer: c, history, unseenGift, skew } = q.data;
 
   const agorot = parseShekelsToAgorot(amount);
   const locked = !!c.pinLockedUntil && new Date(c.pinLockedUntil).getTime() > Date.now() + skew;
@@ -61,6 +66,14 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
       return setFormError(`התשלום גבוה מיתרת החוב (${formatAgorot(c.balance)}).`);
     }
     setPending(type);
+  }
+
+  /** Pays the whole balance in one tap. The customer still confirms with their PIN. */
+  function payAll() {
+    setFormError(null);
+    setAmount((c.balance / 100).toFixed(2));
+    setPayingAll(true);
+    setPending("payment");
   }
 
   const after = pending && agorot ? (pending === "debt" ? c.balance + agorot : c.balance - agorot) : 0;
@@ -119,6 +132,29 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
                 className="w-full rounded-2xl border-2 border-slate-300 px-4 py-3 text-center text-4xl font-bold tabular-nums outline-none focus:border-slate-900"
               />
             </label>
+            <div className="grid grid-cols-4 gap-2" role="group" aria-label="סכומים מהירים">
+              {QUICK_AMOUNTS.map((n) => {
+                const selected = agorot === n * 100;
+                return (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setFormError(null);
+                      setAmount(String(n));
+                    }}
+                    className={`min-h-14 rounded-xl border-2 text-xl font-semibold tabular-nums ${
+                      selected
+                        ? "border-slate-900 bg-slate-900 text-white"
+                        : "border-slate-300 bg-white text-slate-900 active:bg-slate-100"
+                    }`}
+                  >
+                    {formatAgorot(n * 100)}
+                  </button>
+                );
+              })}
+            </div>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="danger" className="py-5 text-xl" onClick={() => start("debt")}>
                 רישום חוב
@@ -127,6 +163,15 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
                 רישום תשלום
               </Button>
             </div>
+            {c.balance > 0 && (
+              <button
+                type="button"
+                onClick={payAll}
+                className="w-full rounded-xl border-2 border-emerald-700 bg-emerald-50 px-4 py-4 text-xl font-semibold text-emerald-800 active:bg-emerald-100"
+              >
+                תשלום כל החוב · <bdi className="tabular-nums">{formatAgorot(c.balance)}</bdi>
+              </button>
+            )}
             <ErrorText>{formError}</ErrorText>
           </div>
           <AmountKeypad value={amount} onChange={setAmount} />
@@ -157,7 +202,10 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                {t.confirmedBy === "owner_override" && (
+                {t.fromFund && (
+                  <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">עזרה בסתר</span>
+                )}
+                {t.confirmedBy === "owner_override" && !t.fromFund && (
                   <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs text-amber-800">אישור בעלים</span>
                 )}
                 {t.status === "cancelled" ? (
@@ -180,6 +228,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
           customerName={c.name}
           successText={pending === "debt" ? "החוב נרשם" : "התשלום נרשם"}
           summary={{ type: pending, before: c.balance, amount: agorot, after }}
+          gift={unseenGift}
           overrideOnly={overLimit || locked}
           notice={
             overLimit
@@ -194,7 +243,12 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
           onOverride={(override) =>
             api("/api/transactions", { body: { customerId: c.id, type: pending, amount: agorot, override } })
           }
-          onClose={() => setPending(null)}
+          onClose={() => {
+            setPending(null);
+            // don't leave the full balance in the field, where it could be saved as a new debt by mistake
+            if (payingAll) setAmount("");
+            setPayingAll(false);
+          }}
           onDone={() => {
             qc.invalidateQueries();
             router.push("/");

@@ -64,11 +64,15 @@ const ACTIONS: Record<string, string> = {
   staff_created: "הוספת עובד",
   staff_deactivated: "השבתת עובד",
   store_setup: "הקמת המערכת",
+  donation_created: "תרומה לקופת העזרה",
+  donation_cancelled: "ביטול תרומה",
+  gift_created: "עזרה בסתר מהקופה",
 };
 const WARN = new Set(["tx_override", "tx_cancel_override", "pin_reset", "pin_locked", "pin_failed"]);
 
 function describe(r: AuditRow) {
   const d = r.details ?? {};
+  if (r.action.startsWith("donation_")) return formatAgorot(Number(d.amount));
   if (typeof d.amount === "number") {
     const kind = d.type === "debt" ? "חוב" : "תשלום";
     return `${kind} ${formatAgorot(d.amount)} · יתרה ${formatAgorot(Number(d.balanceBefore))} ← ${formatAgorot(Number(d.balanceAfter))}`;

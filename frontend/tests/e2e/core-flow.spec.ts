@@ -75,6 +75,39 @@ test("debt: wrong PIN is refused, the 4th right digit approves and returns to th
   expect(await balanceOf(page, "דנה כהן")).toBe(16590);
 });
 
+test("quick amounts fill the field, and a payment above the balance is still blocked", async ({ browser }) => {
+  const owner = await session(browser, OWNER);
+  const created = await owner.request.post("/api/customers", {
+    data: { name: "טובה מהירה", phone: "0524445566", creditLimit: null, pin: "1234" },
+  });
+  const { id } = await created.json();
+  await owner.goto(`/c/${id}`);
+  const quick = owner.getByRole("group", { name: "סכומים מהירים" }).getByRole("button");
+  await expect(quick).toHaveCount(4);
+  const field = owner.getByPlaceholder("0");
+  for (const [i, n] of ["20", "50", "100", "200"].entries()) {
+    await quick.nth(i).click(); // replaces the amount, doesn't add to it
+    await expect(field).toHaveValue(n);
+    await expect(quick.nth(i)).toHaveAttribute("aria-pressed", "true");
+  }
+
+  await quick.nth(1).click();
+  await owner.getByRole("button", { name: "רישום חוב" }).click();
+  await tapPin(owner, "1234");
+  await expect(owner).toHaveURL("/");
+  expect(await balanceOf(owner, "טובה מהירה")).toBe(5000);
+
+  await owner.goto(`/c/${id}`);
+  await quick.nth(2).click();
+  await owner.getByRole("button", { name: "רישום תשלום" }).click();
+  await expect(owner.getByRole("main").getByRole("alert")).toContainText("התשלום גבוה מיתרת החוב");
+  await quick.nth(0).click();
+  await owner.getByRole("button", { name: "רישום תשלום" }).click();
+  await tapPin(owner, "1234");
+  await expect(owner).toHaveURL("/");
+  expect(await balanceOf(owner, "טובה מהירה")).toBe(3000);
+});
+
 test("partial payment needs a PIN; a payment above the balance is blocked", async ({ browser }) => {
   const page = await session(browser, EMPLOYEE);
   await openCustomer(page, "יוס", "יוסי לוי");
@@ -89,6 +122,43 @@ test("partial payment needs a PIN; a payment above the balance is blocked", asyn
   await expect(page.getByRole("status")).toContainText("התשלום נרשם");
   await expect(page).toHaveURL("/");
   expect(await balanceOf(page, "יוסי לוי")).toBe(1220);
+});
+
+test("pay the whole debt in one tap: needs the PIN, leaves 0, and the button goes away", async ({ browser }) => {
+  const owner = await session(browser, OWNER);
+  const created = await owner.request.post("/api/customers", {
+    data: { name: "גילה סגירה", phone: "0523334455", creditLimit: null, pin: "1234" },
+  });
+  const { id } = await created.json();
+  const debt = await owner.request.post("/api/transactions", {
+    data: { customerId: id, type: "debt", amount: 11590, pin: "1234" },
+  });
+  expect(debt.ok()).toBeTruthy();
+
+  await owner.goto(`/c/${id}`);
+  const payAll = owner.getByRole("button", { name: /תשלום כל החוב/ });
+  await expect(payAll).toContainText("115.90");
+  const dialog = owner.getByRole("dialog");
+
+  // backing out saves nothing and doesn't leave the amount in the field
+  await payAll.click();
+  await expect(dialog).toContainText("יתרה חדשה");
+  await dialog.getByRole("button", { name: "ביטול" }).click();
+  await expect(owner.getByPlaceholder("0")).toHaveValue("");
+  expect(await balanceOf(owner, "גילה סגירה")).toBe(11590);
+
+  await payAll.click();
+  await tapPin(owner, "0000");
+  await expect(dialog.getByRole("alert")).toContainText("קוד שגוי");
+  expect(await balanceOf(owner, "גילה סגירה")).toBe(11590); // BR-01
+  await tapPin(owner, "1234");
+  await expect(owner.getByRole("status")).toContainText("התשלום נרשם");
+  await expect(owner).toHaveURL("/");
+  expect(await balanceOf(owner, "גילה סגירה")).toBe(0);
+
+  await owner.goto(`/c/${id}`);
+  await expect(owner.getByTestId("balance")).toBeVisible();
+  await expect(payAll).toHaveCount(0);
 });
 
 test("cancel within 15 minutes with the customer's PIN keeps the row as cancelled", async ({ browser }) => {
@@ -276,6 +346,59 @@ test("employees can't reach owner screens or APIs, and no API exposes a hash", a
 
   const anon = await browser.newContext();
   expect((await anon.request.get("/api/customers")).status()).toBe(401);
+});
+
+test("help fund: donor's PIN → thank-you → owner gives it to a customer, and nobody sees the other's name", async ({ browser }) => {
+  const DONOR = "דוד פרץ";
+  const RECIPIENT = "יוסי לוי";
+  const owner = await session(browser, OWNER);
+  const before = await balanceOf(owner, RECIPIENT);
+  expect(before).toBeGreaterThan(0);
+  const donorBefore = await balanceOf(owner, DONOR);
+  await owner.goto("/fund");
+  await owner.getByRole("button", { name: "תרומה חדשה" }).click();
+  await owner.getByRole("dialog").getByRole("button", { name: /50/ }).first().click();
+  await owner.getByLabel(/הטלפון שלכם/).fill("050-222-3333");
+  await owner.getByRole("button", { name: "המשך לקוד" }).click();
+  await expect(owner.locator("body")).not.toContainText(DONOR);
+  await tapPin(owner, "0000");
+  await expect(owner.getByRole("dialog").getByRole("alert")).toContainText("הטלפון או הקוד שגויים");
+  await tapPin(owner, "1234");
+  await expect(owner.getByRole("status")).toContainText("הפעולה בוצעה בהצלחה");
+  await expect(owner.getByRole("status")).toContainText(`תודה רבה, ${DONOR}!`);
+  await owner.getByRole("button", { name: "סיום" }).click();
+  await expect(owner.getByTestId("fund")).toContainText("50");
+
+  await owner.getByRole("button", { name: "חלוקה ללקוח" }).click();
+  await owner.getByRole("button", { name: RECIPIENT }).click();
+  await owner.getByLabel(/כמה להוריד/).fill("5");
+  await owner.getByRole("button", { name: "המשך" }).click();
+  await tapPin(owner, "9999");
+  await expect(owner.getByRole("status")).toContainText("העזרה נרשמה");
+  await expect(owner.getByTestId("fund")).toContainText("45");
+  const main = owner.getByRole("main");
+  await expect(main).not.toContainText(RECIPIENT);
+  await expect(main).not.toContainText(DONOR);
+  expect(await balanceOf(owner, RECIPIENT)).toBe(before - 500);
+  expect(await balanceOf(owner, DONOR)).toBe(donorBefore);
+
+  // the recipient sees the note once; the employee doesn't see that the payment was help
+  const emp = await session(browser, EMPLOYEE);
+  for (const shown of [true, false]) {
+    await openCustomer(emp, "יוס", RECIPIENT);
+    await expect(emp.getByRole("main")).not.toContainText("עזרה בסתר");
+    await emp.getByPlaceholder("0").fill("1");
+    await emp.getByRole("button", { name: "רישום חוב" }).click();
+    const dialog = emp.getByRole("dialog");
+    await expect(dialog).toContainText("יתרה קודמת");
+    if (shown) await expect(dialog).toContainText("מישהו עזר לך");
+    else await expect(dialog).not.toContainText("מישהו עזר לך");
+    await expect(dialog).not.toContainText(DONOR);
+    await tapPin(emp, "1234");
+    await expect(emp.getByRole("status")).toContainText("החוב נרשם");
+    await expect(emp).toHaveURL("/");
+  }
+  expect((await emp.request.get("/api/fund")).status()).toBe(403);
 });
 
 test("statement: running balance skips a cancelled debt, and the Excel file matches", async ({ browser }) => {

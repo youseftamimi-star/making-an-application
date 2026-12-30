@@ -61,6 +61,10 @@ export function errorText(e: unknown): string {
       return "לא נמצא.";
     case "VALIDATION":
       return "יש לבדוק את הפרטים שהוזנו.";
+    case "BAD_DONOR":
+      return "הטלפון או הקוד שגויים.";
+    case "FUND_TOO_LOW":
+      return `אין מספיק כסף בקופה (${formatAgorot(Number(x.fund))}).`;
     case "ALREADY_SET_UP":
       return "המערכת כבר הוגדרה. היכנסו עם המשתמש הקיים.";
     default:

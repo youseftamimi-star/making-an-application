@@ -30,6 +30,8 @@ type Props = {
   notice?: string;
   /** Hide the customer PIN pad: only the owner override path is offered (e.g. over the credit limit, PIN locked). */
   overrideOnly?: boolean;
+  /** Agorot taken off this customer's debt by the anonymous help fund since their last visit. */
+  gift?: number;
   /** Replaces the default prompt above the pad. */
   prompt?: string;
 };
@@ -92,7 +94,10 @@ export function PinOverlay(p: Props) {
 
   if (done) {
     if (!p.successText) return <ImmediateDone onDone={p.onDone} />;
-    return <SuccessFlash text={p.successText} onDone={p.onDone} />;
+    // Celebrate real payments only (not cancellations, which carry a label).
+    const s = p.summary;
+    const celebrate = s?.type === "payment" && !s.label ? (s.after === 0 ? "paidOff" : "payment") : undefined;
+    return <SuccessFlash text={p.successText} onDone={p.onDone} celebrate={celebrate} />;
   }
 
   const s = p.summary;
@@ -142,6 +147,13 @@ export function PinOverlay(p: Props) {
               <p className="text-lg font-semibold tabular-nums sm:text-2xl">{formatAgorot(s.after)}</p>
             </div>
           </div>
+        )}
+
+        {!!p.gift && (
+          <p className="rounded-2xl bg-emerald-600 px-5 py-3 text-center text-lg">
+            <span className="block text-xl font-bold">💚 מישהו עזר לך</span>
+            ירדו {formatAgorot(p.gift)} מהחוב
+          </p>
         )}
 
         {p.notice && <p className="rounded-xl bg-amber-500/20 px-4 py-2 text-amber-200">{p.notice}</p>}

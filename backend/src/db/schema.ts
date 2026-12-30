@@ -20,11 +20,17 @@ export const txTypeEnum = pgEnum("tx_type", ["debt", "payment"]);
 export const txStatusEnum = pgEnum("tx_status", ["active", "cancelled"]);
 export const confirmMethodEnum = pgEnum("confirm_method", ["pin", "owner_override"]);
 
-export const stores = pgTable("stores", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const stores = pgTable(
+  "stores",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    // agorot in the anonymous help fund: active donations minus active allocations
+    fundBalance: integer("fund_balance").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("stores_fund_not_negative", sql`${t.fundBalance} >= 0`)],
+);
 
 export const staffUsers = pgTable(
   "staff_users",
@@ -100,11 +106,40 @@ export const transactions = pgTable(
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     cancelledByStaffId: uuid("cancelled_by_staff_id").references(() => staffUsers.id),
     cancelMethod: confirmMethodEnum("cancel_method"),
+    // Paid from the anonymous help fund. Deliberately not linked to any donation.
+    fromFund: boolean("from_fund").notNull().default(false),
+    giftSeenAt: timestamp("gift_seen_at", { withTimezone: true }), // when the customer saw "someone helped you"
   },
   (t) => [
     check("transactions_amount_positive", sql`${t.amount} > 0`),
     index("transactions_store_created_idx").on(t.storeId, t.createdAt.desc()),
     index("transactions_customer_created_idx").on(t.customerId, t.createdAt.desc()),
+  ],
+);
+
+/** Donations into the store's anonymous help fund. The donor is stored but no API ever returns it. */
+export const donations = pgTable(
+  "donations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    storeId: uuid("store_id")
+      .notNull()
+      .references(() => stores.id),
+    donorCustomerId: uuid("donor_customer_id")
+      .notNull()
+      .references(() => customers.id),
+    amount: integer("amount").notNull(),
+    status: txStatusEnum("status").notNull().default("active"),
+    createdByStaffId: uuid("created_by_staff_id")
+      .notNull()
+      .references(() => staffUsers.id),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    cancelledByStaffId: uuid("cancelled_by_staff_id").references(() => staffUsers.id),
+  },
+  (t) => [
+    check("donations_amount_positive", sql`${t.amount} > 0`),
+    index("donations_store_created_idx").on(t.storeId, t.createdAt.desc()),
   ],
 );
 

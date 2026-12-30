@@ -18,6 +18,18 @@
         "export PATH=\"$HOME/.local/node/bin:$PATH\" && cd backend && npm run dev"
       ],
       "port": 4000
+    },
+    {
+      "name": "pinkas-frontend-windows",
+      "runtimeExecutable": "C:/PROGRA~1/nodejs/npm.cmd",
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
+      "port": 3000
+    },
+    {
+      "name": "pinkas-backend-windows",
+      "runtimeExecutable": "C:/PROGRA~1/nodejs/npm.cmd",
+      "runtimeArgs": ["--prefix", "backend", "run", "dev"],
+      "port": 4000
     }
   ]
 }
