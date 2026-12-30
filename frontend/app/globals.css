@@ -67,13 +67,3 @@ html.a11y-contrast-high button[aria-pressed="true"] { background-color: #ffeb3b 
 html.a11y-contrast-high button[aria-pressed="true"] * { background-color: transparent !important; color: #000 !important; }
 html.a11y-contrast-high input { border: 2px solid #fff !important; }
 html.a11y-contrast-high ::placeholder { color: #ccc !important; }
-
-/* Printing the customer statement (app/(app)/c/[id]/statement): only the statement, black on white,
-   also when high contrast is on (white text would vanish on paper). */
-@media print {
-  html, html body { background: #fff !important; }
-  header, .no-print, .a11y-fab, .a11y-panel { display: none !important; }
-  html body .statement { border: 0; padding: 0; }
-  html body .statement, html body .statement * { background-color: transparent !important; color: #000 !important; }
-  .statement tr { break-inside: avoid; }
-}
