@@ -33,16 +33,17 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <MeContext.Provider value={u}>
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-4xl items-center gap-2 px-4 py-2">
-          <span className="ms-0 me-3 font-bold">{u.storeName}</span>
-          <nav className="flex flex-1 gap-1 overflow-x-auto">
+        <div className="mx-auto flex max-w-4xl flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2">
+          <span className="min-w-0 flex-1 truncate font-bold md:me-3 md:flex-none">{u.storeName}</span>
+          {/* on narrow screens the links get their own row, so none is cut off */}
+          <nav className="order-last flex basis-full flex-wrap gap-1 md:order-none md:flex-1 md:basis-0">
             {nav.map((n) => {
               const active = n.href === "/" ? path === "/" : path.startsWith(n.href);
               return (
                 <Link
                   key={n.href}
                   href={n.href}
-                  className={`whitespace-nowrap rounded-lg px-3 py-2 ${active ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}
+                  className={`flex-auto whitespace-nowrap rounded-lg px-2 py-2 text-center md:flex-none md:px-3 ${active ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"}`}
                 >
                   {n.label}
                 </Link>
