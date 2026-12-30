@@ -86,9 +86,9 @@ export default function FundPage() {
             <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div className={m.status === "cancelled" ? "text-slate-500 line-through" : ""}>
                 <span className="font-semibold">
-                  {m.kind === "donation" ? "תרומה התקבלה" : "חולק ללקוח"} {formatAgorot(m.amount)}
+                  {m.kind === "donation" ? "תרומה התקבלה" : "חולק ללקוח"} <bdi>{formatAgorot(m.amount)}</bdi>
                 </span>
-                <span className="ms-2 text-sm text-slate-500">{formatDateTime(m.createdAt)}</span>
+                <span className="ms-2 text-sm text-slate-500"><bdi>{formatDateTime(m.createdAt)}</bdi></span>
               </div>
               {m.status === "cancelled" ? (
                 <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">בוטל</span>
