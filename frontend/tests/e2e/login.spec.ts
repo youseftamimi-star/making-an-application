@@ -81,3 +81,18 @@ test("owner sets a login code for an employee; a taken code is refused", async (
   await expect(page).toHaveURL("/");
   expect(((await (await page.request.get("/api/me")).json()) as { username: string }).username).toBe("rami");
 });
+
+test("every menu link is fully visible on narrow and wide screens, without scrolling sideways", async ({ page }) => {
+  // one login for all widths: logins are rate limited per user
+  const res = await page.request.post("/api/auth/login", { data: { username: "owner", password: "owner1234" } });
+  expect(res.ok()).toBeTruthy();
+  await page.goto("/");
+  const nav = page.getByRole("navigation");
+  for (const width of [360, 600, 768, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const name of ["קופה", "עסקאות אחרונות", "עזרה בסתר", "ניהול"]) {
+      await expect(nav.getByRole("link", { name, exact: true })).toBeInViewport({ ratio: 1 });
+    }
+    expect(await nav.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+  }
+});
