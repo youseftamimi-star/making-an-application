@@ -52,6 +52,7 @@ Schema change: edit `backend/src/db/schema.ts` → `npm run db:generate` → `np
 - `backend/src/server/{session,staff,audit,hash,errors,api,rateLimit}.ts` — auth, staff, audit log, error → HTTP mapping, zod helpers
 - `backend/app/api/**/route.ts` — JSON API; wrap handlers with `handler()` and validate input with `body(req, zodSchema)`
 - `frontend/app/(app)/*` — logged-in screens: `/` register search, `/c/[id]` customer, `/c/new`, `/recent`, `/admin`
+- `frontend/app/(app)/c/[id]/statement` + `frontend/src/lib/statement.ts` — customer statement (print / CSV for Excel); the running balance is worked out from active rows, not from `balanceAfter`
 - `frontend/src/components/PinOverlay.tsx` — full-screen customer-facing PIN screen (confirm / set-new-PIN / owner override)
 - `frontend/src/components/AccessibilityMenu.tsx` + `frontend/src/lib/a11y.ts` — fixed accessibility button/menu (settings in localStorage, applied as `a11y-*` classes on `<html>`, CSS in `frontend/app/globals.css`); public statement at `frontend/app/accessibility`
 - `frontend/src/lib/client.ts` — `api()` fetch wrapper and Hebrew error messages (`errorText`) for every `ErrorCode`
