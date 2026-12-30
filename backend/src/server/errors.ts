@@ -13,7 +13,9 @@ export type ErrorCode =
   | "USERNAME_EXISTS"
   | "BAD_CREDENTIALS"
   | "RATE_LIMITED"
-  | "ALREADY_SET_UP";
+  | "ALREADY_SET_UP"
+  | "BAD_DONOR"
+  | "FUND_TOO_LOW";
 
 const STATUS: Record<ErrorCode, number> = {
   UNAUTHORIZED: 401,
@@ -31,6 +33,8 @@ const STATUS: Record<ErrorCode, number> = {
   BAD_CREDENTIALS: 401,
   RATE_LIMITED: 429,
   ALREADY_SET_UP: 409,
+  BAD_DONOR: 422,
+  FUND_TOO_LOW: 409,
 };
 
 export class AppError extends Error {

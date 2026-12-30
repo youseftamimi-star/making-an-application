@@ -22,8 +22,9 @@ type HistoryRow = {
   createdAt: string;
   cancelledAt: string | null;
   staffName: string;
+  fromFund: boolean;
 };
-type Data = { customer: Customer; history: HistoryRow[]; serverNow: string };
+type Data = { customer: Customer; history: HistoryRow[]; unseenGift: number; serverNow: string };
 
 export default function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -48,7 +49,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
 
   if (q.isPending) return <p className="p-8 text-center text-slate-500">טוען…</p>;
   if (q.isError) return <ErrorText>{errorText(q.error)}</ErrorText>;
-  const { customer: c, history, skew } = q.data;
+  const { customer: c, history, unseenGift, skew } = q.data;
 
   const agorot = parseShekelsToAgorot(amount);
   const locked = !!c.pinLockedUntil && new Date(c.pinLockedUntil).getTime() > Date.now() + skew;
@@ -150,7 +151,10 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
                 </span>
               </div>
               <div className="flex items-center gap-2">
-                {t.confirmedBy === "owner_override" && (
+                {t.fromFund && (
+                  <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">עזרה בסתר</span>
+                )}
+                {t.confirmedBy === "owner_override" && !t.fromFund && (
                   <span className="rounded-md bg-amber-100 px-2 py-0.5 text-xs text-amber-800">אישור בעלים</span>
                 )}
                 {t.status === "cancelled" ? (
@@ -173,6 +177,7 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
           customerName={c.name}
           successText={pending === "debt" ? "החוב נרשם" : "התשלום נרשם"}
           summary={{ type: pending, before: c.balance, amount: agorot, after }}
+          gift={unseenGift}
           overrideOnly={overLimit || locked}
           notice={
             overLimit
