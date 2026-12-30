@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, errorText, type Customer } from "@/lib/client";
 import { formatAgorot, parseShekelsToAgorot } from "@/lib/money";
 import { formatDateTime } from "@/lib/format";
+import { setReceipt } from "@/lib/receipt";
 import { AmountKeypad } from "@/components/AmountKeypad";
 import { PinOverlay } from "@/components/PinOverlay";
 import { CancelTx } from "@/components/CancelTx";
@@ -59,6 +60,17 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
       return setFormError(`התשלום גבוה מיתרת החוב (${formatAgorot(c.balance)}).`);
     }
     setPending(type);
+  }
+
+  async function save(approval: { pin: string } | { override: { managerPin?: string } }) {
+    const r = await api<{ balanceAfter: number }>("/api/transactions", {
+      body: { customerId: c.id, type: pending, amount: agorot, ...approval },
+    });
+    setReceipt(
+      pending === "payment" && agorot
+        ? { name: c.name, phone: c.phone, amount: agorot, balanceAfter: r.balanceAfter, storeName: me.storeName }
+        : null,
+    );
   }
 
   const after = pending && agorot ? (pending === "debt" ? c.balance + agorot : c.balance - agorot) : 0;
@@ -176,10 +188,8 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
                 ? "הקוד של הלקוח נעול זמנית. בעל העסק יכול לאשר."
                 : undefined
           }
-          onPin={(pin) => api("/api/transactions", { body: { customerId: c.id, type: pending, amount: agorot, pin } })}
-          onOverride={(override) =>
-            api("/api/transactions", { body: { customerId: c.id, type: pending, amount: agorot, override } })
-          }
+          onPin={(pin) => save({ pin })}
+          onOverride={(override) => save({ override })}
           onClose={() => setPending(null)}
           onDone={() => {
             qc.invalidateQueries();
