@@ -25,9 +25,6 @@ type HistoryRow = {
 };
 type Data = { customer: Customer; history: HistoryRow[]; serverNow: string };
 
-/** One-tap amounts in shekels (the banknotes). */
-const QUICK_AMOUNTS = [20, 50, 100, 200];
-
 export default function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const me = useMe();
@@ -124,29 +121,6 @@ export default function CustomerPage({ params }: { params: Promise<{ id: string 
                 className="w-full rounded-2xl border-2 border-slate-300 px-4 py-3 text-center text-4xl font-bold tabular-nums outline-none focus:border-slate-900"
               />
             </label>
-            <div className="grid grid-cols-4 gap-2" role="group" aria-label="סכומים מהירים">
-              {QUICK_AMOUNTS.map((n) => {
-                const selected = agorot === n * 100;
-                return (
-                  <button
-                    key={n}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => {
-                      setFormError(null);
-                      setAmount(String(n));
-                    }}
-                    className={`min-h-14 rounded-xl border-2 text-xl font-semibold tabular-nums ${
-                      selected
-                        ? "border-slate-900 bg-slate-900 text-white"
-                        : "border-slate-300 bg-white text-slate-900 active:bg-slate-100"
-                    }`}
-                  >
-                    {formatAgorot(n * 100)}
-                  </button>
-                );
-              })}
-            </div>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="danger" className="py-5 text-xl" onClick={() => start("debt")}>
                 רישום חוב

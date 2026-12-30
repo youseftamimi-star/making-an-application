@@ -74,39 +74,6 @@ test("debt: wrong PIN is refused, the 4th right digit approves and returns to th
   expect(await balanceOf(page, "דנה כהן")).toBe(16590);
 });
 
-test("quick amounts fill the field, and a payment above the balance is still blocked", async ({ browser }) => {
-  const owner = await session(browser, OWNER);
-  const created = await owner.request.post("/api/customers", {
-    data: { name: "טובה מהירה", phone: "0524445566", creditLimit: null, pin: "1234" },
-  });
-  const { id } = await created.json();
-  await owner.goto(`/c/${id}`);
-  const quick = owner.getByRole("group", { name: "סכומים מהירים" }).getByRole("button");
-  await expect(quick).toHaveCount(4);
-  const field = owner.getByPlaceholder("0");
-  for (const [i, n] of ["20", "50", "100", "200"].entries()) {
-    await quick.nth(i).click(); // replaces the amount, doesn't add to it
-    await expect(field).toHaveValue(n);
-    await expect(quick.nth(i)).toHaveAttribute("aria-pressed", "true");
-  }
-
-  await quick.nth(1).click();
-  await owner.getByRole("button", { name: "רישום חוב" }).click();
-  await tapPin(owner, "1234");
-  await expect(owner).toHaveURL("/");
-  expect(await balanceOf(owner, "טובה מהירה")).toBe(5000);
-
-  await owner.goto(`/c/${id}`);
-  await quick.nth(2).click();
-  await owner.getByRole("button", { name: "רישום תשלום" }).click();
-  await expect(owner.getByRole("main").getByRole("alert")).toContainText("התשלום גבוה מיתרת החוב");
-  await quick.nth(0).click();
-  await owner.getByRole("button", { name: "רישום תשלום" }).click();
-  await tapPin(owner, "1234");
-  await expect(owner).toHaveURL("/");
-  expect(await balanceOf(owner, "טובה מהירה")).toBe(3000);
-});
-
 test("partial payment needs a PIN; a payment above the balance is blocked", async ({ browser }) => {
   const page = await session(browser, EMPLOYEE);
   await openCustomer(page, "יוס", "יוסי לוי");
