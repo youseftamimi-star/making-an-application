@@ -45,6 +45,8 @@ export const staffUsers = pgTable(
     role: roleEnum("role").notNull(),
     // Owner-only 4-6 digit code, typed on an employee's device to approve an override.
     managerPinHash: text("manager_pin_hash"),
+    // 4-digit code for the login screen. Null until the owner sets one; the password always works.
+    loginCodeHash: text("login_code_hash"),
     active: boolean("active").notNull().default(true),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

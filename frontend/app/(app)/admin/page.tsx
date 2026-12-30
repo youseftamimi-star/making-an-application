@@ -63,6 +63,7 @@ const ACTIONS: Record<string, string> = {
   pin_locked: "קוד ננעל",
   staff_created: "הוספת עובד",
   staff_deactivated: "השבתת עובד",
+  login_code_set: "קביעת קוד כניסה",
   store_setup: "הקמת המערכת",
   donation_created: "תרומה לקופת העזרה",
   donation_cancelled: "ביטול תרומה",
@@ -77,6 +78,7 @@ function describe(r: AuditRow) {
     const kind = d.type === "debt" ? "חוב" : "תשלום";
     return `${kind} ${formatAgorot(d.amount)} · יתרה ${formatAgorot(Number(d.balanceBefore))} ← ${formatAgorot(Number(d.balanceAfter))}`;
   }
+  if (r.action === "login_code_set") return String(d.username ?? "");
   if (r.action === "pin_failed") return `ניסיון ${d.attempt}`;
   if (r.action === "staff_created") return `${d.username} (${d.role === "owner" ? "בעלים" : "עובד"})`;
   return "";
@@ -135,13 +137,13 @@ function AuditLog() {
 
 // ---------------------------------------------------------------------------
 
-type StaffRow = { id: string; name: string; username: string; role: "owner" | "employee"; active: boolean };
+type StaffRow = { id: string; name: string; username: string; role: "owner" | "employee"; active: boolean; hasLoginCode: boolean };
 
 function Staff() {
   const me = useMe();
   const qc = useQueryClient();
   const staff = useQuery({ queryKey: ["staff"], queryFn: () => api<StaffRow[]>("/api/staff") });
-  const empty = { name: "", username: "", password: "", role: "employee" as "owner" | "employee", managerPin: "" };
+  const empty = { name: "", username: "", password: "", role: "employee" as "owner" | "employee", managerPin: "", loginCode: "" };
   const [f, setF] = useState(empty);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -151,14 +153,15 @@ function Staff() {
       <Card className="p-0">
         <ul className="divide-y divide-slate-100">
           {staff.data?.map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-2 px-4 py-3">
-              <span className={s.active ? "" : "text-slate-400 line-through"}>
+            <li key={s.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
+              <span className={`me-auto ${s.active ? "" : "text-slate-400 line-through"}`}>
                 <span className="font-semibold">{s.name}</span>{" "}
                 <span className="text-sm text-slate-500" dir="ltr">
                   @{s.username}
                 </span>{" "}
                 <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs">{s.role === "owner" ? "בעלים" : "עובד"}</span>
               </span>
+              <LoginCode staff={s} />
               {s.id !== me.staffId && (
                 <Button
                   variant="secondary"
@@ -183,6 +186,7 @@ function Staff() {
           onSubmit={async (e) => {
             e.preventDefault();
             if (f.role === "owner" && !/^\d{4}$/.test(f.managerPin)) return setErr("לבעלים נדרש קוד בעלים בן 4 ספרות.");
+            if (!/^\d{4}$/.test(f.loginCode)) return setErr("קוד הכניסה חייב להיות 4 ספרות.");
             setBusy(true);
             setErr(null);
             try {
@@ -201,6 +205,7 @@ function Staff() {
           <Field label="שם" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
           <Field label="שם משתמש (באנגלית)" dir="ltr" autoCapitalize="none" value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} required minLength={3} pattern="[a-zA-Z0-9._\-]+" />
           <Field label="סיסמה" type="password" dir="ltr" autoComplete="new-password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={8} />
+          <Field label="קוד כניסה (4 ספרות)" inputMode="numeric" dir="ltr" autoComplete="off" maxLength={4} value={f.loginCode} onChange={(e) => setF({ ...f, loginCode: e.target.value })} required />
           <label className="block">
             <span className="mb-1 block text-sm font-medium text-slate-700">תפקיד</span>
             <select
@@ -224,6 +229,64 @@ function Staff() {
         </form>
       </Card>
     </div>
+  );
+}
+
+/** Sets or replaces a staff member's 4-digit login code. The current code can't be shown: only its hash is kept. */
+function LoginCode({ staff }: { staff: StaffRow }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  if (!open) {
+    return (
+      <Button variant="secondary" className="py-1.5 text-sm" aria-label={`קוד כניסה: ${staff.name}`} onClick={() => setOpen(true)}>
+        {staff.hasLoginCode ? "החלפת קוד כניסה" : "קביעת קוד כניסה"}
+      </Button>
+    );
+  }
+  return (
+    <form
+      className="order-last grid w-full gap-2 rounded-xl bg-slate-50 p-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (!/^\d{4}$/.test(code)) return setErr("קוד הכניסה חייב להיות 4 ספרות.");
+        setBusy(true);
+        setErr(null);
+        try {
+          await api(`/api/staff/${staff.id}`, { method: "PATCH", body: { loginCode: code } });
+          setOpen(false);
+          setCode("");
+          qc.invalidateQueries({ queryKey: ["staff"] });
+        } catch (e2) {
+          setErr(errorText(e2));
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <Field label={`קוד כניסה חדש ל${staff.name}`} inputMode="numeric" dir="ltr" autoComplete="off" maxLength={4} value={code} onChange={(e) => setCode(e.target.value)} required autoFocus />
+      <ErrorText>{err}</ErrorText>
+      <div className="flex gap-2">
+        <Button className="py-2 text-base" disabled={busy}>
+          שמירה
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          className="py-2 text-base"
+          onClick={() => {
+            setOpen(false);
+            setCode("");
+            setErr(null);
+          }}
+        >
+          ביטול
+        </Button>
+      </div>
+    </form>
   );
 }
 
