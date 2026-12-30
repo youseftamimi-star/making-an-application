@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { customers, staffUsers, transactions } from "@/db/schema";
@@ -30,13 +30,31 @@ export const GET = handler(async (_req: Request, ctx: Ctx) => {
       createdAt: transactions.createdAt,
       cancelledAt: transactions.cancelledAt,
       staffName: staffUsers.name,
+      fromFund: transactions.fromFund,
     })
     .from(transactions)
     .innerJoin(staffUsers, eq(transactions.createdByStaffId, staffUsers.id))
     .where(eq(transactions.customerId, c.id))
     .orderBy(desc(transactions.createdAt))
     .limit(200);
-  return { customer: toPublicCustomer(c), history, serverNow: new Date().toISOString() };
+  const [gift] = await db
+    .select({ amount: sql<number>`coalesce(sum(${transactions.amount}), 0)::int` })
+    .from(transactions)
+    .where(
+      and(
+        eq(transactions.customerId, c.id),
+        eq(transactions.fromFund, true),
+        eq(transactions.status, "active"),
+        isNull(transactions.giftSeenAt),
+      ),
+    );
+  return {
+    customer: toPublicCustomer(c),
+    // Only the owner sees which payments came from the help fund.
+    history: history.map((t) => ({ ...t, fromFund: actor.role === "owner" && t.fromFund })),
+    unseenGift: gift.amount,
+    serverNow: new Date().toISOString(),
+  };
 });
 
 export const PATCH = handler(async (req: Request, ctx: Ctx) => {

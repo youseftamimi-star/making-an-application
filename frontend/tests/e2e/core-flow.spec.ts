@@ -276,3 +276,56 @@ test("employees can't reach owner screens or APIs, and no API exposes a hash", a
   const anon = await browser.newContext();
   expect((await anon.request.get("/api/customers")).status()).toBe(401);
 });
+
+test("help fund: donor's PIN → thank-you → owner gives it to a customer, and nobody sees the other's name", async ({ browser }) => {
+  const DONOR = "דוד פרץ";
+  const RECIPIENT = "יוסי לוי";
+  const owner = await session(browser, OWNER);
+  const before = await balanceOf(owner, RECIPIENT);
+  expect(before).toBeGreaterThan(0);
+  const donorBefore = await balanceOf(owner, DONOR);
+  await owner.goto("/fund");
+  await owner.getByRole("button", { name: "תרומה חדשה" }).click();
+  await owner.getByRole("dialog").getByRole("button", { name: /50/ }).first().click();
+  await owner.getByLabel(/הטלפון שלכם/).fill("050-222-3333");
+  await owner.getByRole("button", { name: "המשך לקוד" }).click();
+  await expect(owner.locator("body")).not.toContainText(DONOR);
+  await tapPin(owner, "0000");
+  await expect(owner.getByRole("dialog").getByRole("alert")).toContainText("הטלפון או הקוד שגויים");
+  await tapPin(owner, "1234");
+  await expect(owner.getByRole("status")).toContainText("הפעולה בוצעה בהצלחה");
+  await expect(owner.getByRole("status")).toContainText(`תודה רבה, ${DONOR}!`);
+  await owner.getByRole("button", { name: "סיום" }).click();
+  await expect(owner.getByTestId("fund")).toContainText("50");
+
+  await owner.getByRole("button", { name: "חלוקה ללקוח" }).click();
+  await owner.getByRole("button", { name: RECIPIENT }).click();
+  await owner.getByLabel(/כמה להוריד/).fill("5");
+  await owner.getByRole("button", { name: "המשך" }).click();
+  await tapPin(owner, "9999");
+  await expect(owner.getByRole("status")).toContainText("העזרה נרשמה");
+  await expect(owner.getByTestId("fund")).toContainText("45");
+  const main = owner.getByRole("main");
+  await expect(main).not.toContainText(RECIPIENT);
+  await expect(main).not.toContainText(DONOR);
+  expect(await balanceOf(owner, RECIPIENT)).toBe(before - 500);
+  expect(await balanceOf(owner, DONOR)).toBe(donorBefore);
+
+  // the recipient sees the note once; the employee doesn't see that the payment was help
+  const emp = await session(browser, EMPLOYEE);
+  for (const shown of [true, false]) {
+    await openCustomer(emp, "יוס", RECIPIENT);
+    await expect(emp.getByRole("main")).not.toContainText("עזרה בסתר");
+    await emp.getByPlaceholder("0").fill("1");
+    await emp.getByRole("button", { name: "רישום חוב" }).click();
+    const dialog = emp.getByRole("dialog");
+    await expect(dialog).toContainText("יתרה קודמת");
+    if (shown) await expect(dialog).toContainText("מישהו עזר לך");
+    else await expect(dialog).not.toContainText("מישהו עזר לך");
+    await expect(dialog).not.toContainText(DONOR);
+    await tapPin(emp, "1234");
+    await expect(emp.getByRole("status")).toContainText("החוב נרשם");
+    await expect(emp).toHaveURL("/");
+  }
+  expect((await emp.request.get("/api/fund")).status()).toBe(403);
+});

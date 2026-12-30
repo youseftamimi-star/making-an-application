@@ -6,9 +6,12 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import type { DB } from "@/db";
 import {
+  cancelDonation,
   cancelTransaction,
   createCustomer,
   createTransaction,
+  donateToFund,
+  giveFromFund,
   resetCustomerPin,
   type Actor,
 } from "@/server/ledger";
@@ -254,5 +257,85 @@ describe("resetCustomerPin", () => {
     expect(t.balanceAfter).toBe(100);
     const logs = await db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "pin_reset"));
     expect(logs).toHaveLength(1);
+  });
+});
+
+describe("anonymous help fund", () => {
+  const phone = "0529998877";
+  const fund = async () => (await db.select().from(schema.stores))[0].fundBalance;
+  let donorId: string;
+  beforeEach(async () => {
+    donorId = (await createCustomer(db, owner, { name: "יוסי תורם", phone, creditLimit: null, pin: "5678" })).id;
+    await createTransaction(db, employee, { customerId, type: "debt", amount: 34_000, pin: "1234" });
+  });
+  const donate = (amount = 20_000) => donateToFund(db, owner, { phone, pin: "5678", amount });
+  const give = (amount: number, managerPin = "9999") => giveFromFund(db, owner, { customerId, amount, managerPin });
+
+  it("needs the donor's own PIN and gives the same error for an unknown phone", async () => {
+    await expectCode(donateToFund(db, owner, { phone, pin: "1234", amount: 100 }), "BAD_DONOR");
+    await expectCode(donateToFund(db, owner, { phone: "0500000000", pin: "5678", amount: 100 }), "BAD_DONOR");
+    const [d] = await db.select().from(schema.customers).where(eq(schema.customers.id, donorId));
+    expect(d.failedPinAttempts).toBe(1); // the wrong PIN counts towards the lockout
+    expect(await fund()).toBe(0);
+    expect(await donate()).toEqual({ donorName: "יוסי תורם" });
+    expect(await fund()).toBe(20_000);
+  });
+
+  it("moves money from the fund to the customer's debt with the owner code only", async () => {
+    await donate();
+    await expectCode(give(20_000, "0000"), "FORBIDDEN");
+    await expectCode(give(20_001), "FUND_TOO_LOW");
+    await donate();
+    await expectCode(give(34_001), "PAYMENT_EXCEEDS_BALANCE");
+    await give(20_000);
+    expect((await balance()).balance).toBe(14_000);
+    expect(await fund()).toBe(20_000);
+  });
+
+  it("two gifts at once can't overdraw the fund", async () => {
+    await donate(10_000);
+    const r = await Promise.allSettled([give(10_000), give(10_000)]);
+    expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+    expect(await fund()).toBe(0);
+  });
+
+  it("never links the donor to the gift or to the log", async () => {
+    await donate();
+    const t = await give(20_000);
+    expect(JSON.stringify(t)).not.toContain(donorId);
+    const log = (await db.select().from(schema.auditLog)).filter((a) => /donation|gift/.test(a.action));
+    expect(log).toHaveLength(2);
+    expect(JSON.stringify(log)).not.toContain(donorId);
+  });
+
+  it("is for owners only, and an employee can't cancel a gift with the customer's PIN", async () => {
+    await expectCode(donateToFund(db, employee, { phone, pin: "5678", amount: 100 }), "FORBIDDEN");
+    await expectCode(giveFromFund(db, employee, { customerId, amount: 100, managerPin: "9999" }), "FORBIDDEN");
+    await donate();
+    const t = await give(20_000);
+    await expectCode(cancelTransaction(db, employee, { transactionId: t.id, pin: "1234" }), "OVERRIDE_REQUIRED");
+  });
+
+  it("cancelled gift returns to the fund; a donation is cancellable only while its money is there", async () => {
+    await donate();
+    const [d] = await db.select().from(schema.donations);
+    const t = await give(20_000);
+    await expectCode(cancelDonation(db, owner, d.id), "FUND_TOO_LOW");
+    await cancelTransaction(db, owner, { transactionId: t.id, override: {} });
+    expect((await balance()).balance).toBe(34_000);
+    expect(await fund()).toBe(20_000);
+    await cancelDonation(db, owner, d.id);
+    expect(await fund()).toBe(0);
+    await expectCode(cancelDonation(db, owner, d.id), "ALREADY_CANCELLED");
+  });
+
+  it("the customer's next PIN approval marks the help as seen", async () => {
+    await donate();
+    const t = await give(20_000);
+    const seen = async () => (await db.select().from(schema.transactions).where(eq(schema.transactions.id, t.id)))[0].giftSeenAt;
+    await createTransaction(db, owner, { customerId, type: "debt", amount: 100, override: {} });
+    expect(await seen()).toBeNull();
+    await createTransaction(db, employee, { customerId, type: "debt", amount: 100, pin: "1234" });
+    expect(await seen()).not.toBeNull();
   });
 });

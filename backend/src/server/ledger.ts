@@ -3,9 +3,9 @@
  * inside one DB transaction with the customer row locked (SELECT ... FOR UPDATE),
  * so several registers can work at once without corrupting balances.
  */
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { DB } from "@/db";
-import { customers, staffUsers, transactions, type Customer } from "@/db/schema";
+import { customers, donations, staffUsers, stores, transactions, type Customer } from "@/db/schema";
 import { AppError } from "./errors";
 import { audit } from "./audit";
 import { hashSecret, verifySecret } from "./hash";
@@ -27,6 +27,11 @@ export const PIN_RE = /^\d{4}$/;
 async function authorizeOverride(tx: Tx, actor: Actor, managerPin?: string) {
   if (actor.role === "owner") return actor.staffId;
   if (!managerPin) throw new AppError("OVERRIDE_REQUIRED");
+  return checkManagerPin(tx, actor, managerPin);
+}
+
+/** Returns the id of the owner whose manager code this is, or throws. */
+async function checkManagerPin(tx: Tx, actor: Actor, managerPin: string) {
   const owners = await tx
     .select({ id: staffUsers.id, managerPinHash: staffUsers.managerPinHash })
     .from(staffUsers)
@@ -49,6 +54,23 @@ async function authorizeOverride(tx: Tx, actor: Actor, managerPin?: string) {
   }
   recordFailure(key, 10 * 60_000);
   throw new AppError("FORBIDDEN", { reason: "bad_manager_pin" });
+}
+
+/** Locks the store row, which holds the help fund. Always lock the customer row first, so writers can't deadlock. */
+async function lockFund(tx: Tx, actor: Actor) {
+  const [s] = await tx.select().from(stores).where(eq(stores.id, actor.storeId)).for("update");
+  if (!s) throw new AppError("NOT_FOUND");
+  return s.fundBalance;
+}
+
+async function setFund(tx: Tx, actor: Actor, fundBalance: number) {
+  await tx.update(stores).set({ fundBalance }).where(eq(stores.id, actor.storeId));
+}
+
+function assertAmount(amount: number) {
+  if (!Number.isInteger(amount) || amount <= 0 || amount > 10_000_000) {
+    throw new AppError("VALIDATION", { field: "amount" });
+  }
 }
 
 async function lockCustomer(tx: Tx, actor: Actor, customerId: string) {
@@ -123,9 +145,7 @@ export async function createTransaction(
   input: { customerId: string; type: "debt" | "payment"; amount: number } & Approval,
   now = new Date(),
 ) {
-  if (!Number.isInteger(input.amount) || input.amount <= 0 || input.amount > 10_000_000) {
-    throw new AppError("VALIDATION", { field: "amount" });
-  }
+  assertAmount(input.amount);
   return runCommitting(db, async (tx) => {
     const c = await lockCustomer(tx, actor, input.customerId);
     const before = c.balance;
@@ -146,6 +166,11 @@ export async function createTransaction(
     } else {
       const err = await checkCustomerPin(tx, actor, c, input.pin ?? "", now);
       if (err) return err;
+      // The customer typed the PIN on the screen that shows "someone helped you": don't show it again.
+      await tx
+        .update(transactions)
+        .set({ giftSeenAt: now })
+        .where(and(eq(transactions.customerId, c.id), eq(transactions.fromFund, true), isNull(transactions.giftSeenAt)));
     }
 
     const [row] = await tx
@@ -207,6 +232,7 @@ export async function cancelTransaction(
     if (isOverride) {
       approvedBy = await authorizeOverride(tx, actor, input.override!.managerPin);
     } else {
+      if (t.fromFund && actor.role !== "owner") return new AppError("OVERRIDE_REQUIRED");
       if (!withinWindow) return new AppError("OVERRIDE_REQUIRED", { reason: "window_passed" });
       const err = await checkCustomerPin(tx, actor, c, input.pin ?? "", now);
       if (err) return err;
@@ -224,6 +250,7 @@ export async function cancelTransaction(
       .where(eq(transactions.id, t.id))
       .returning();
     await tx.update(customers).set({ balance: newBalance }).where(eq(customers.id, c.id));
+    if (t.fromFund) await setFund(tx, actor, (await lockFund(tx, actor)) + t.amount); // the help goes back to the fund
     await audit(tx, {
       storeId: actor.storeId,
       staffUserId: actor.staffId,
@@ -238,6 +265,122 @@ export async function cancelTransaction(
         minutesAfterCreation: Math.round((now.getTime() - t.createdAt.getTime()) / 60000),
         ...(isOverride ? { approvedByOwnerId: approvedBy } : {}),
       },
+    });
+    return row;
+  });
+}
+
+// --- Anonymous help fund ("עזרה בסתר") ---
+// Donor → fund → customer. The two sides are never linked, and neither one learns who the other is.
+
+/** A registered customer donates to the fund, identified by phone + their own PIN. Owner's screen only. */
+export async function donateToFund(
+  db: DB,
+  actor: Actor,
+  input: { phone: string; pin: string; amount: number },
+  now = new Date(),
+) {
+  if (actor.role !== "owner") throw new AppError("FORBIDDEN");
+  assertAmount(input.amount);
+  return runCommitting(db, async (tx) => {
+    const [found] = await tx
+      .select({ id: customers.id })
+      .from(customers)
+      .where(and(eq(customers.storeId, actor.storeId), eq(customers.phone, normalizePhone(input.phone))));
+    // Same error for an unknown phone and a wrong PIN, so nobody can test who is a customer here.
+    if (!found) return new AppError("BAD_DONOR");
+    const donor = await lockCustomer(tx, actor, found.id);
+    const err = await checkCustomerPin(tx, actor, donor, input.pin, now);
+    if (err) return err.code === "WRONG_PIN" ? new AppError("BAD_DONOR") : err;
+
+    const fund = await lockFund(tx, actor);
+    await tx.insert(donations).values({
+      storeId: actor.storeId,
+      donorCustomerId: donor.id,
+      amount: input.amount,
+      createdByStaffId: actor.staffId,
+      createdAt: now,
+    });
+    await setFund(tx, actor, fund + input.amount);
+    // No donor in the log on purpose.
+    await audit(tx, {
+      storeId: actor.storeId,
+      staffUserId: actor.staffId,
+      action: "donation_created",
+      details: { amount: input.amount },
+    });
+    return { donorName: donor.name };
+  });
+}
+
+/** Owner undoes a donation recorded by mistake, as long as its money is still in the fund. */
+export async function cancelDonation(db: DB, actor: Actor, donationId: string, now = new Date()) {
+  if (actor.role !== "owner") throw new AppError("FORBIDDEN");
+  return db.transaction(async (tx) => {
+    const fund = await lockFund(tx, actor);
+    const [d] = await tx
+      .select()
+      .from(donations)
+      .where(and(eq(donations.id, donationId), eq(donations.storeId, actor.storeId)))
+      .for("update");
+    if (!d) throw new AppError("NOT_FOUND");
+    if (d.status === "cancelled") throw new AppError("ALREADY_CANCELLED");
+    if (fund < d.amount) throw new AppError("FUND_TOO_LOW", { fund });
+    await tx
+      .update(donations)
+      .set({ status: "cancelled", cancelledAt: now, cancelledByStaffId: actor.staffId })
+      .where(eq(donations.id, d.id));
+    await setFund(tx, actor, fund - d.amount);
+    await audit(tx, {
+      storeId: actor.storeId,
+      staffUserId: actor.staffId,
+      action: "donation_cancelled",
+      details: { amount: d.amount },
+    });
+    return { ok: true };
+  });
+}
+
+/** Owner pays part of a customer's debt from the fund, approved with the manager code (BR-01 override, logged). */
+export async function giveFromFund(
+  db: DB,
+  actor: Actor,
+  input: { customerId: string; amount: number; managerPin: string },
+  now = new Date(),
+) {
+  if (actor.role !== "owner") throw new AppError("FORBIDDEN");
+  assertAmount(input.amount);
+  return db.transaction(async (tx) => {
+    const c = await lockCustomer(tx, actor, input.customerId);
+    const fund = await lockFund(tx, actor);
+    if (input.amount > c.balance) throw new AppError("PAYMENT_EXCEEDS_BALANCE", { balance: c.balance });
+    if (input.amount > fund) throw new AppError("FUND_TOO_LOW", { fund });
+    const approvedBy = await checkManagerPin(tx, actor, input.managerPin);
+    const after = c.balance - input.amount;
+    const [row] = await tx
+      .insert(transactions)
+      .values({
+        storeId: actor.storeId,
+        customerId: c.id,
+        type: "payment",
+        amount: input.amount,
+        balanceBefore: c.balance,
+        balanceAfter: after,
+        confirmedBy: "owner_override",
+        createdByStaffId: actor.staffId,
+        createdAt: now,
+        fromFund: true,
+      })
+      .returning();
+    await tx.update(customers).set({ balance: after }).where(eq(customers.id, c.id));
+    await setFund(tx, actor, fund - input.amount);
+    await audit(tx, {
+      storeId: actor.storeId,
+      staffUserId: actor.staffId,
+      action: "gift_created",
+      customerId: c.id,
+      transactionId: row.id,
+      details: { type: "payment", amount: input.amount, balanceBefore: c.balance, balanceAfter: after, approvedByOwnerId: approvedBy },
     });
     return row;
   });
